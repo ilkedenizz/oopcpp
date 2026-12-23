@@ -1,0 +1,287 @@
+# 4.1
+= Türkçede "iki artı üç" bir değer anlatır, ama tek başına bir istek değildir. "İki artı üçü tahtaya yaz." ise tamamlanmış bir istektir. C++'ta birincisi **expression** (ifade), ikincisi **statement** (komut) olur.
+= Expression hesaplanınca bir değer çıkar: `price * quantity`. Sonuna `;` konup bir iş yaptırılınca statement olur.
+= **Operatör** işlemi yapan işarettir, üzerinde çalıştığı değerlere **operand** denir. `a + b` ifadesinde operatör `+`, operand'lar `a` ve `b`'dir.
+~ Expression bir kelime öbeği, statement noktasıyla biten cümledir.
+: -temperature | Eksi işareti burada tek değeri ters çeviriyor: unary.
+: score >= limit | İki değeri karşılaştırıyor: binary. Sonucu true veya false.
+: condition ? a : b | Üç parçalı: koşul, doğruysa, yanlışsa. (5.3'te döneceğiz.)
+h Sonunda `;` var ve bir iş yapıyor. Tip bildiren bir satır mı, `#` ile mi başlıyor?
++ İfadenin değer ürettiğini görmenin kolay yolu onu yazdırmaktır. Aşağıdaki üç ifade de bir değer verir; komut olan ise `std::cout ...;` satırının tamamıdır.
+~~~run
+int temperature{12};
+std::cout << -temperature << ' ' << (temperature + 3) << ' ' << (temperature > 20);
+~~~
+> -12 15 0
+@soru `a * b` ifadesinde kaç operand vardır?
+% 2
+! `a` ve `b`. Bu yüzden `*` burada binary operatördür.
+@kod `price` ile `quantity`'yi çarpıp `total`'e koyan statement'ı yaz.
+~~~
+int price{12};
+int quantity{5};
+int total{0};
+//? çarpımı total'e ata
+total = price * quantity;
+//.
+std::cout << total;
+~~~
+> 60
+i Sağda expression, solda `total`, sonda `;`.
+@duzelt Bu programda sonuç hesaplanıyor ama hiçbir yere konmuyor. Ekrana 25 çıkmalı.
+~~~
+int base{20};
+//? hesabın sonucunu sakla
+//- base + 5;
+base = base + 5;
+//.
+std::cout << base;
+~~~
+> 25
+i `base + 5;` bir değer üretir ve değer hemen unutulur.
+# 4.2
+= `=` matematikteki "eşittir" değildir. "Sağdakini hesapla, soldakinin içine koy" demektir. Bu yüzden `x = x + 1` mantıklıdır: x'in şimdiki değerini al, bir ekle, geri koy.
+= Bir artırma o kadar sık yapılır ki kısa yolu vardır: `++x` ve `x++`. İkisi de x'i bir artırır. Fark, o sırada ifadenin **hangi değeri verdiğidir**: `++x` yeniyi, `x++` eskiyi verir.
+~ Sayaçlı bir kapı düşün. `++x`: önce sayaç döner, sonra okursun. `x++`: önce okursun, sonra sayaç döner.
+: int x{5} | Başlangıç: x = 5.
+: int a{++x} | Önce artar (x = 6), sonra okunur (a = 6).
+: int b{x++} | Önce okunur (b = 6), sonra artar (x = 7).
+: std::cout | x = 7, a = 6, b = 6.
+h `x++` ifadesi eski değeri mi yeni değeri mi verir? `result` o değeri alıyor. Sonra x'e ne oluyor?
++ Tek başına satırda duruyorsa ikisi arasında fark kalmaz, çünkü üretilen değeri kimse kullanmaz. Karışıklıktan kaçmak için artırmayı ayrı satıra yazmak iyi bir alışkanlıktır.
+~~~run
+int n{1};
+n++;
+++n;
+n += 10;
+std::cout << n;
+~~~
+> 13
+@soru Bu kod ne yazdırır?
+~~~
+int k{3};
+std::cout << ++k;
+~~~
+% 4
+! Önce artırılır, sonra yeni değer yazdırılır.
+@kod `balance`'a 50 ekle, sonra 20 çıkar. Bileşik atama (`+=`, `-=`) kullan.
+~~~
+int balance{100};
+//? += ve -= kullan
+balance += 50;
+balance -= 20;
+//.
+std::cout << balance;
+~~~
+r \+=
+r -=
+> 130
+i `x += 5`, `x = x + 5` ile aynı işi yapar.
+@duzelt İlk bilet 1 numara olmalıydı, ama 0 yazıyor. Yalnızca artırma biçimini değiştir.
+~~~
+int last{0};
+//? önce artır, sonra ver
+//- int first{last++};
+//- int second{last++};
+int first{++last};
+int second{++last};
+//.
+std::cout << first << ' ' << second;
+~~~
+> 1 2
+i `last++` eski değeri veriyor.
+# 4.3
+= 7 elmayı 2 kişiye tam elma olarak bölersen herkese 3 düşer, 1 elma artar. C++'ta iki `int` bölününce olan budur: `7 / 2` sonucu 3, `7 % 2` ise artan 1.
+= Kesirli sonuç istiyorsan bölmeden **önce** en az bir taraf `double` olmalıdır. Sonradan `double`'a koymak işe yaramaz, çünkü kesir çoktan atılmıştır.
+= `static_cast<double>(x)` "bu işlem için x'i double gibi al" demektir. x'in kendisi değişmez.
+~ Tam sayı bölmesi bozuk para vermeyen bir kasa gibidir. Küsuratı alamazsın; `%` ise kasada ne kaldığını söyler.
+: 7 / 2 | İki int: kesir atılır, 3.
+: 7.0 / 2.0 | İki double: 3.5.
+: static_cast<double>(7) | 7'yi double yapar. Karışık işlemde 2 de double'a çevrilir: 3.5.
+: 7 % 2 | Bölmeden kalan: 1.
+h Eşitliğin sağ tarafını önce tek başına hesapla. 9 ve 2'nin tipi ne?
++ `%` işaretini en çok "çift mi?" ve "kaçar kaçar?" sorularında kullanırsın. 135 dakikayı saat ve dakikaya ayıralım.
+~~~run
+int minutes{135};
+std::cout << minutes / 60 << " saat " << minutes % 60 << " dakika";
+~~~
+> 2 saat 15 dakika
+@soru Bu kod ne yazdırır?
+~~~
+std::cout << 17 % 5;
+~~~
+% 2
+! 17 = 3 × 5 + 2.
+@duzelt Ortalama 2.5 çıkmalı, 2 çıkıyor.
+~~~
+int total{5};
+int count{2};
+//? bölmeden önce dönüştür
+//- double average = total / count;
+double average = static_cast<double>(total) / count;
+//.
+std::cout << average;
+~~~
+> 2.5
+i Kesir bölme sırasında kayboluyor. `static_cast<double>` kullan.
+@kod 1'den 20'ye kadar 3'e tam bölünen sayıları yazdır.
+~~~
+//? döngü ve % kullan
+for (int i{1}; i <= 20; ++i) {
+    if (i % 3 == 0) {
+        std::cout << i << ' ';
+    }
+}
+//.
+~~~
+> 3 6 9 12 15 18
+i Tam bölünüyorsa kalan 0'dır: `i % 3 == 0`
+# 4.4
+= Karşılaştırma bir soru sorar ve cevabı `true` ya da `false` olur. "Eşit mi?" sorusu iki eşittirle yazılır: `==`. Tek `=` soru değil, emirdir: "bunu içine koy".
+= `if (score = 85)` bu yüzden tehlikelidir. Derlenir, puanı 85 yapar ve 85 sıfırdan farklı olduğu için koşul doğru sayılır.
+= Ondalıklı sayılarda `==` güvenilmezdir, çünkü 0.1 gibi sayılar tam saklanamaz. "Aradaki fark çok küçük mü?" diye sorarız.
+~ `=` kaba su doldurmaktır, `==` iki kabın aynı seviyede olup olmadığına bakmaktır.
+: double value | 0.1 + 0.2 bilgisayarda 0.3'e çok yakın ama tam o değil.
+: epsilon | Kabul ettiğimiz en büyük fark: milyarda bir.
+: value == 0.3 | Tam eşitlik sorusu: false.
+: std::abs | Farkın işaretini atar ve küçük mü diye sorar: true.
+: std::cout | Sonuçları kelimeyle yazdırır.
+h Kaç tane eşittir işareti var? Tek eşittir soru mu, emir mi?
++ Matematikte `18 ≤ yaş ≤ 65` yazarız. C++'ta bunu iki ayrı soruya bölüp `&&` ile birleştirmek gerekir.
+~~~run
+int age{70};
+bool working{age >= 18 && age <= 65};
+std::cout << std::boolalpha << working;
+~~~
+> false
+@soru Bu kod ne yazdırır?
+~~~
+int x{4};
+std::cout << std::boolalpha << (x != 4);
+~~~
+% false
+! `!=` "farklı mı?" diye sorar. x 4'tür, farklı değildir.
+@duzelt Şifre 5 olmasına rağmen kapı açılıyor. Karşılaştırmayı düzelt.
+~~~
+int code{5};
+//? karşılaştırma yap
+//- if (code = 7) {
+if (code == 7) {
+//.
+    std::cout << "acildi";
+} else {
+    std::cout << "kapali";
+}
+~~~
+> kapali
+i `=` code'u 7 yapıyor.
+@kod `a` ile `b` neredeyse eşitse `yakin`, değilse `uzak` yazdır. Tolerans 0.001 olsun.
+~~~
+double a{1.0 / 3.0 * 3.0};
+double b{1.0001};
+//? farkı toleransla karşılaştır
+if (std::abs(a - b) < 0.001) {
+    std::cout << "yakin";
+} else {
+    std::cout << "uzak";
+}
+//.
+~~~
+r abs
+> yakin
+i `std::abs(a - b)` farkın büyüklüğünü verir.
+# 4.5
+= Günlük hayatta koşulları "ve", "veya", "değil" ile bağlarız. C++'ta bunlar `&&`, `||`, `!` olur.
+= C++ gereksiz yere çalışmaz. "Biletim var **ve** koltuk boş" cümlesinde bilet yoksa koltuğa bakmaya gerek kalmaz. Buna **short-circuit** denir: sonuç belli olunca sağ tarafa hiç bakılmaz.
+= Bu yalnızca hız değil, güvenlik sağlar. Tehlikeli işlemi sağa, onu koruyan soruyu sola koyarsın.
+~ Kapıdaki görevli önce bilete bakar. Biletin yoksa çantanı aramaz bile.
+: bool hasTicket | Bilet var.
+: bool seatAvailable | Boş koltuk yok.
+: hasTicket && seatAvailable | İkisi de doğru olmalı. Biri yanlış: false.
+: (!hasTicket | "Bilet yok veya koltuk yok". İkincisi doğru: true.
+h `divisor != 0` sorusunun cevabı ne? `&&` ilk false'u görünce ne yapıyordu?
++ Sağ tarafın gerçekten çalışmadığını bir fonksiyonla görebiliriz: fonksiyon çağrılsaydı ekrana yazardı.
+~~~run
+bool check() {
+    std::cout << "bakildi ";
+    return true;
+}
+int main() {
+    bool a{false && check()};    // check cagrilmaz
+    bool b{true && check()};     // cagrilir
+    std::cout << a << b;
+}
+~~~
+> bakildi 01
+@soru Bu kod ne yazdırır?
+~~~
+std::cout << std::boolalpha << (true || false);
+~~~
+% true
+! `||` için bir tarafın doğru olması yeter.
+@kod Üye olan **veya** 18 yaşından küçük olan indirim alsın. `discount` değişkenini yaz.
+~~~
+bool member{false};
+int age{15};
+//? discount'ı hesapla
+bool discount{member || age < 18};
+//.
+std::cout << std::boolalpha << discount;
+~~~
+> true
+i "veya" için `||` kullan.
+@duzelt Boş vector'ün ilk elemanına bakılıyor. Önce boş olup olmadığını denetle, böylece program güvenle `bos` yazsın.
+~~~
+std::vector<int> v;
+//? koruyan koşulu sola yaz
+//- if (v.at(0) > 10 && v.size() > 0) {
+if (v.size() > 0 && v.at(0) > 10) {
+//.
+    std::cout << "buyuk";
+} else {
+    std::cout << "bos";
+}
+~~~
+> bos
+i Koşulların sırasını değiştir: önce "eleman var mı?", sonra "değeri ne?".
+# 4.6
+= `2 + 3 * 4` işleminde önce çarpma yapılır; bunu okuldan biliyorsun. C++'ta bütün operatörlerin böyle bir önceliği (**precedence**) vardır. Çarpma toplamadan, toplama karşılaştırmadan, karşılaştırma `&&`'ten önce gruplanır.
+= Aynı öncelikteki iki işaret yan yana gelirse yöne bakılır (**associativity**). `20 / 5 * 2` soldan gruplanır. Atama ise sağdan: `a = b = 3` önce `b = 3` olur.
+= Tabloyu ezberlemek zorunda değilsin. Parantez koyarsan hem derleyici hem okuyan kişi niyetini anlar.
+~ Trafik kuralları gibi: ana yoldaki araç önce geçer (öncelik). Aynı yoldaysalar geliş sırası belirler (yön). Parantez ise trafik polisidir; onun dediği olur.
+: int score{8} | Başlangıç 8.
+: score += 3 * 2 | Önce sağ taraf: 6. Sonra ekleme: 14.
+: bool passed | Önce iki karşılaştırma, sonra `&&`: 14 ≥ 10 ve 14 ≠ 13.
+: 2 + 3 * 4 | Çarpma önce: 14. Bölme ve çarpma soldan: 8.
+h Bölme ve çarpmanın önceliği aynı. O zaman hangi yönden başlanır?
++ Parantezin sonucu nasıl değiştirdiğini yan yana görelim.
+~~~run
+std::cout << 10 - 4 - 3 << ' ' << 10 - (4 - 3) << ' ' << (2 + 3) * 4;
+~~~
+> 3 9 20
+@soru Bu kod ne yazdırır?
+~~~
+std::cout << 8 + 6 / 2;
+~~~
+% 11
+! Önce 6 / 2 = 3, sonra 8 + 3.
+@duzelt Üç notun ortalaması 80 olmalı, program 190 yazıyor.
+~~~
+int a{70}, b{80}, c{90};
+//? toplama önce yapılmalı
+//- std::cout << a + b + c / 3;
+std::cout << (a + b + c) / 3;
+//.
+~~~
+> 80
+i Bölme yalnızca `c`'ye uygulanıyor.
+@kod Bir yıl 4'e bölünüyor **ve** (100'e bölünmüyor **veya** 400'e bölünüyor) ise artık yıldır. `leap` değişkenini hesapla.
+~~~
+int year{1900};
+//? artık yıl koşulunu parantezle yaz
+bool leap{year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)};
+//.
+std::cout << std::boolalpha << leap;
+~~~
+> false
+i `&&` `||`'den önce gruplanır; "veya" bölümünü parantez içine al.

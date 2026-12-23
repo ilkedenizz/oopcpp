@@ -1,0 +1,776 @@
+# 10.1
+= Gerçek programlarda nesneler birlikte çalışır. İki class arasındaki bağın türünü seçmek için önce kod yazma; sıradan bir cümle kur ve **fiile** bak.
+= Beş fiil beş ilişkiyi verir: bilir, gruplar, sahiptir, kullanır, bir türüdür. Bu ünitenin geri kalanı bu fiilleri tek tek koda çevirir.
+= Aralarındaki en önemli soru şudur: "Biri yok olunca ötekine ne olur?" 9.6'daki nesne ömrü burada tasarım sorusuna dönüşür.
+~ Doktorunu bilirsin (association), futbol takımın oyuncuları gruplar (aggregation), evin odalarına sahiptir (composition), taksiyi kullanırsın (dependency), köpek bir hayvandır (generalization).
+: A Student knows | "Bilir": bağ hatırlanır, sahiplik yok.
+: A Team groups | "Gruplar": üyeler gruptan bağımsız yaşar.
+: An Order owns | "Sahiptir": parçalar siparişle birlikte gider.
+: A Printer uses | "Kullanır": yalnızca iş sırasında.
+: A Dog is an Animal | "Bir türüdür": 11. ünitenin konusu inheritance.
+h Cümledeki fiile bak: "sahiptir" hangi satırda geçiyordu?
++ Aynı fiillerin kodda nasıl göründüğüne şimdiden bir göz atalım. Üye değer: sahip. Üye reference: bilir. Parametre: kullanır.
+~~~run
+class Engine { public: void start() const { std::cout << "motor "; } };
+class Owner { public: std::string name{"Ada"}; };
+class Road { public: int km{10}; };
+
+class Car {
+public:
+    Car(Owner& o) : owner_{o} {}
+    void drive(const Road& road) const {          // kullanır
+        engine_.start();
+        std::cout << owner_.name << ' ' << road.km;
+    }
+private:
+    Engine engine_;      // sahiptir
+    Owner& owner_;       // bilir
+};
+int main() {
+    Owner ada;
+    Road r;
+    Car c{ada};
+    c.drive(r);
+}
+~~~
+> motor Ada 10
+@soru "Bir orkestra müzisyenleri gruplar; orkestra dağılsa da müzisyenler yaşar." Hangi ilişki? (İngilizce)
+% aggregation
+! Fiil "gruplar" ve parçalar bağımsız.
+@kod "Ev, odalarına sahiptir." `House` içinde gerçek `Room` nesneleri sakla: `addRoom(name)` ve `count()`.
+~~~
+class Room {
+public:
+    Room(std::string n) : name{n} {}
+    std::string name;
+};
+//? House class'ı
+class House {
+public:
+    void addRoom(std::string name) { rooms_.push_back(Room{name}); }
+    std::size_t count() const { return rooms_.size(); }
+private:
+    std::vector<Room> rooms_;
+};
+//.
+int main() {
+    House h;
+    h.addRoom("mutfak");
+    h.addRoom("salon");
+    std::cout << h.count();
+}
+~~~
+r vector\s*<\s*Room\s*>
+> 2
+i Sahip olmak: gerçek nesneleri saklamak, `std::vector<Room>`.
+@kod "Yazıcı biçimlendiriciyi kullanır." `Printer::print` biçimlendiriciyi parametre olarak alsın ve sonucu yazdırsın.
+~~~
+class Formatter {
+public:
+    std::string upper(std::string s) const { return "*" + s + "*"; }
+};
+class Printer {
+public:
+//? print fonksiyonu
+    void print(const std::string& text, const Formatter& f) const {
+        std::cout << f.upper(text);
+    }
+//.
+};
+int main() {
+    Formatter f;
+    Printer p;
+    p.print("merhaba", f);
+}
+~~~
+> *merhaba*
+i Saklama; parametre al: `const Formatter& f`.
+# 10.2
+= Öğrenci danışmanını tanır; bu bilgi tek bir soruyla bitmez, ertesi gün de sürer. Bu yüzden bağ bir **üye** olarak saklanır. Ama danışman öğrencinin malı değildir: öğrenci mezun olunca danışman yaşar. **Association** budur.
+= Kodda "tanımak ama sahip olmamak" için elinde iki araç var: reference üye (hep biri var, değişmez) ve pointer üye (olmayabilir, değişebilir). Farkı 7.5 ve 7.6'dan biliyorsun.
+= Dikkat edilecek tek şey ömürdür. Danışman öğrenciden önce ölürse öğrencinin elinde dangling bir bağ kalır.
+~ Telefonunda diş hekiminin numarası kayıtlı. Telefonun bozulursa hekime bir şey olmaz. Hekim taşınırsa sendeki numara işe yaramaz.
+: void giveAdvice() const | Danışmanın yaptığı iş.
+: Advisor& advisor_ | Hatırlanan bağ; danışmanın kendisi burada değil.
+: Student(Advisor& advisor) : advisor_{advisor} {} | Reference üye initializer list'te bağlanır (9.3).
+: void askForAdvice() const | İşi danışmana sorar.
+: Advisor advisor | Önce danışman doğar ve daha uzun yaşar.
+: Student alice{advisor} | alice danışmanı tanıyor.
+: alice.askForAdvice() | Birinci satır.
+: advisor.giveAdvice() | alice öldü, danışman hâlâ çalışıyor.
+h `Student` içinde danışmanın kendisi mi duruyor, yoksa takma adı mı?
++ Bağ olmayabiliyorsa pointer kullanılır. Öğrencinin başta danışmanı yok, sonra atanıyor.
+~~~run
+class Advisor { public: std::string name; };
+class Student {
+public:
+    void assign(Advisor* a) { advisor_ = a; }
+    void show() const {
+        if (advisor_ == nullptr) { std::cout << "danisman yok\n"; }
+        else { std::cout << advisor_->name << '\n'; }
+    }
+private:
+    Advisor* advisor_{nullptr};
+};
+int main() {
+    Advisor a{"Dr. Kaya"};
+    Student s;
+    s.show();
+    s.assign(&a);
+    s.show();
+}
+~~~
+> danisman yok
+> Dr. Kaya
+@soru Bağ "olmayabilir" ise üye olarak reference mı, pointer mı kullanılır?
+% pointer
+! `nullptr` "yok" diyebilir; reference boş olamaz.
+@kod `Player` bir `Coach` tanısın (reference üye) ve `train()` antrenörün `shout()` fonksiyonunu çağırsın.
+~~~
+class Coach {
+public:
+    void shout() const { std::cout << "Kos! "; }
+};
+//? Player class'ı
+class Player {
+public:
+    Player(Coach& c) : coach_{c} {}
+    void train() const { coach_.shout(); }
+private:
+    Coach& coach_;
+};
+//.
+int main() {
+    Coach c;
+    Player a{c};
+    Player b{c};
+    a.train();
+    b.train();
+}
+~~~
+r Coach\s*&\s*\w+\s*;
+> Kos! Kos!
+i Üye `Coach& coach_;`, listede `coach_{c}`.
+@kod `Pet`'in sahibi olmayabilir. `adopt(Person*)` ile bağ kur; `owner()` varsa adını, yoksa `sahipsiz` döndürsün.
+~~~
+class Person { public: std::string name; };
+class Pet {
+public:
+//? adopt ve owner
+    void adopt(Person* p) { owner_ = p; }
+    std::string owner() const {
+        if (owner_ == nullptr) { return "sahipsiz"; }
+        return owner_->name;
+    }
+//.
+private:
+    Person* owner_{nullptr};
+};
+int main() {
+    Person ada{"Ada"};
+    Pet cat;
+    std::cout << cat.owner() << ' ';
+    cat.adopt(&ada);
+    std::cout << cat.owner();
+}
+~~~
+> sahipsiz Ada
+i Önce `nullptr` denetimi, sonra `owner_->name`.
+# 10.3
+= Association'da iki nesne birbirini tanıyordu. **Aggregation**'da buna bir anlam eklenir: biri *grup*, ötekiler *üye*. Takım ve oyuncular gibi. Üyelik biter, üye yaşar.
+= Şaşırtıcı ama önemli: kod aynı görünebilir. İkisinde de pointer veya reference saklanır. Farkı derleyici bilmez; sen tasarımda "bu bir grup mu?" diye sorarak karar verirsin.
+= `std::vector<Player*>` satırını iyi oku. Vector'ün içinde oyuncular değil, oyuncuların **adresleri** durur.
+~ Sınıf listesi: kâğıtta adlar yazar. Kâğıdı yırtarsan öğrenciler yok olmaz.
+: void play() const | Oyuncunun işi.
+: std::vector<Player*> players_ | Adres listesi; oyuncular başka yerde yaşıyor.
+: void addPlayer(Player& player) | Var olan bir oyuncunun adresi listeye eklenir.
+: for (Player* player : players_) | Her adrese git ve oynat (`->`).
+: Player alice | Oyuncu takımdan önce doğar.
+: Team team | Kısa ömürlü takım.
+: team.addPlayer(alice) | alice üye oldu, sahibi değişmedi.
+: team.practice() | Birinci Playing!
+: alice.play() | Takım öldü, alice oynuyor.
+h Kod aynı görünebiliyorsa farkı kim biliyor: derleyici mi, tasarımı yapan mı?
+h Vector'ün içinde oyuncular mı var, adresleri mi? Adres listesi yok olursa evler yıkılır mı?
++ Üyenin aynı anda iki grupta olabilmesi, sahipliğin olmadığının iyi bir kanıtıdır.
+~~~run
+class Student { public: int points{0}; };
+class Club {
+public:
+    void join(Student& s) { members_.push_back(&s); }
+    void reward() { for (Student* s : members_) { s->points += 10; } }
+private:
+    std::vector<Student*> members_;
+};
+int main() {
+    Student ada;
+    Club chess, music;
+    chess.join(ada);
+    music.join(ada);
+    chess.reward();
+    music.reward();
+    std::cout << ada.points;
+}
+~~~
+> 20
+@soru UML'de aggregation hangi şekille gösterilir: içi boş elmas mı, dolu elmas mı?
+% içi boş elmas
+! Elmas grubun (whole) yanına konur.
+@kod `Library`, dışarıda yaşayan `Book` nesnelerini gruplasın: `add(Book&)` ve toplam sayfayı veren `totalPages()`.
+~~~
+class Book { public: int pages; };
+//? Library class'ı
+class Library {
+public:
+    void add(Book& b) { books_.push_back(&b); }
+    int totalPages() const {
+        int sum{0};
+        for (const Book* b : books_) { sum += b->pages; }
+        return sum;
+    }
+private:
+    std::vector<Book*> books_;
+};
+//.
+int main() {
+    Book a{100}, b{250};
+    Library lib;
+    lib.add(a);
+    lib.add(b);
+    b.pages = 300;
+    std::cout << lib.totalPages();
+}
+~~~
+r Book\s*\*
+> 400
+i Adres sakladığın için sonradan yapılan değişikliği de görürsün.
+@duzelt Takım oyuncuları kopyalıyor; bu yüzden asıl oyuncunun puanı artmıyor. Aggregation'a çevir (Beklenen: 5).
+~~~
+class Player { public: int score{0}; };
+class Team {
+public:
+//? kopya değil, bağ sakla
+//-     void add(Player& p) { players_.push_back(p); }
+//-     void win() { for (Player& p : players_) { p.score += 5; } }
+//- private:
+//-     std::vector<Player> players_;
+    void add(Player& p) { players_.push_back(&p); }
+    void win() { for (Player* p : players_) { p->score += 5; } }
+private:
+    std::vector<Player*> players_;
+//.
+};
+int main() {
+    Player alice;
+    Team t;
+    t.add(alice);
+    t.win();
+    std::cout << alice.score;
+}
+~~~
+> 5
+i Üç yer değişir: vector'ün tipi, `&p` eklemek, döngüde `->`.
+# 10.4
+= **Composition** en güçlü bağdır: bütün, parçaların **sahibidir**. Parçaları o kurar, o saklar ve o ölünce parçalar da ölür. Siparişin satırları sipariş olmadan bir anlam taşımaz.
+= Kodda bunu yapmanın en kolay yolu nesneleri **değer olarak** saklamaktır: `std::vector<LineItem>` ya da `Engine engine_;`. O zaman yıkımı düşünmene gerek kalmaz; 9.7'deki kural üyeleri kendiliğinden yıkar.
+= Bir önceki dersle tek karakter farkı var: `vector<Player*>` ve `vector<LineItem>`. Yıldız adres, yıldızsız nesnenin kendisi.
+~ Kitap ve sayfaları: kitabı yakarsan sayfalar da yanar ve bir sayfa aynı anda iki kitapta olamaz.
+: std::string product_ | Bir satırın bilgisi.
+: LineItem(std::string product, int quantity) | Satırın kurulumu.
+: std::vector<LineItem> items_ | Gerçek nesneler siparişin içinde.
+: void addItem | Parçayı dışarısı değil, sipariş kurar.
+: items_.push_back(LineItem{product, quantity}) | Yeni satır oluşturulur ve saklanır.
+: for (const LineItem& item : items_) | Kopyalamadan gez (7.8).
+: Order order | Boş sipariş.
+: order.addItem("Notebook", 2) | Dışarısı yalnızca bilgi verir.
+: order.show() | İki satır.
+: } | order ölür; satırları da onunla.
+h Vector'ün içinde adresler mi var, nesnelerin kendisi mi? Vector ölünce onlara ne olur?
++ Birlikte ölmenin kanıtını destructor'la görelim. Gövde önce, üyeler sonra: 9.7'deki sıra.
+~~~run
+class Engine { public: ~Engine() { std::cout << "motor gitti"; } };
+class Car {
+public:
+    ~Car() { std::cout << "araba gitti, "; }
+private:
+    Engine engine_;
+};
+int main() {
+    { Car c; }
+}
+~~~
+> araba gitti, motor gitti
+@soru `std::vector<Page> pages_;` üyesi composition mı, aggregation mı?
+% composition
+! Gerçek nesneler saklanıyor.
+@kod `Invoice`, fiyat satırlarının sahibi olsun: `add(int price, int count)` ve `total()`.
+~~~
+class Line {
+public:
+    Line(int p, int c) : price_{p}, count_{c} {}
+    int sum() const { return price_ * count_; }
+private:
+    int price_;
+    int count_;
+};
+//? Invoice class'ı
+class Invoice {
+public:
+    void add(int price, int count) { lines_.push_back(Line{price, count}); }
+    int total() const {
+        int t{0};
+        for (const Line& l : lines_) { t += l.sum(); }
+        return t;
+    }
+private:
+    std::vector<Line> lines_;
+};
+//.
+int main() {
+    Invoice i;
+    i.add(10, 3);
+    i.add(50, 1);
+    std::cout << i.total();
+}
+~~~
+r vector\s*<\s*Line\s*>
+> 80
+i Dışarısı `Line`'ı bilmek zorunda değil; `add` içinde kur.
+@kod `Phone` bir `Battery`'ye sahip olsun. `use(int)` pili azaltır, `level()` okur. Pil 100 ile başlasın.
+~~~
+class Battery {
+public:
+    void drain(int x) { level_ = level_ > x ? level_ - x : 0; }
+    int level() const { return level_; }
+private:
+    int level_{100};
+};
+//? Phone class'ı
+class Phone {
+public:
+    void use(int x) { battery_.drain(x); }
+    int level() const { return battery_.level(); }
+private:
+    Battery battery_;
+};
+//.
+int main() {
+    Phone p;
+    p.use(30);
+    std::cout << p.level() << ' ';
+    p.use(500);
+    std::cout << p.level();
+}
+~~~
+> 70 0
+i Üye: `Battery battery_;` İşi pile yaptır, kuralı tekrar yazma.
+# 10.5
+= Bazen bir nesneye yalnızca **bir iş süresince** ihtiyaç duyarsın. Yazıcı biçimlendiriciyi alır, kullanır, geri verir ve unutur. Buna **dependency** denir ve en zayıf bağdır.
+= Kodda işareti açıktır: üye değil, **parametre**. Fonksiyon bitince bağ da biter.
+= Kısa bir karşılaştırma: parametre ise dependency, saklanan pointer/reference ise association (veya aggregation), saklanan değer ise composition.
+~ Kafede kalem ödünç alıp imzanı atmak ve geri vermek. Kalemi cebine koyarsan artık başka bir ilişki başlar.
+: std::string format | Yardımcının işi.
+: void print(const std::string& text, const Formatter& formatter) const | Biçimlendirici parametre olarak gelir.
+: formatter.format(text) | Kullanıldı ve saklanmadı.
+: Formatter formatter | Yardımcı dışarıda yaşıyor.
+: Printer printer | Yazıcının üyesi bile yok.
+: printer.print | Bağ yalnızca bu satır boyunca.
+h Bağ artık fonksiyon bittikten sonra da hatırlanıyor. "Hatırlamak" hangi ilişkinin kelimesiydi?
++ Dependency'nin güzel yanı, her çağrıda başka bir yardımcı verebilmendir.
+~~~run
+class Discount {
+public:
+    Discount(int p) : percent{p} {}
+    int percent;
+};
+class Cashier {
+public:
+    int pay(int price, const Discount& d) const { return price - price * d.percent / 100; }
+};
+int main() {
+    Cashier c;
+    std::cout << c.pay(200, Discount{10}) << ' ' << c.pay(200, Discount{50});
+}
+~~~
+> 180 100
+@soru `void send(const Mailer& m)` parametresi hangi ilişkiyi gösterir? (İngilizce)
+% dependency
+! Yalnızca çağrı sırasında kullanılıyor.
+@kod `Report::print` bir `Clock` nesnesini parametre alıp saati kullansın. Çıktı: `Rapor 9`.
+~~~
+class Clock { public: int hour() const { return 9; } };
+class Report {
+public:
+//? print fonksiyonu
+    void print(const Clock& clock) const {
+        std::cout << "Rapor " << clock.hour();
+    }
+//.
+};
+int main() {
+    Clock c;
+    Report r;
+    r.print(c);
+}
+~~~
+> Rapor 9
+i `const Clock&` parametresi.
+@duzelt `Editor` yazım denetleyicisini gereksiz yere üye olarak saklıyor. Onu yalnızca `check` sırasında kullanan bir dependency'ye çevir.
+~~~
+class Speller { public: bool ok(const std::string& s) const { return s != "yanlis"; } };
+class Editor {
+public:
+//? parametreye çevir
+//-     Editor(Speller& s) : speller_{s} {}
+//-     bool check(const std::string& text) const { return speller_.ok(text); }
+//- private:
+//-     Speller& speller_;
+    bool check(const std::string& text, const Speller& speller) const {
+        return speller.ok(text);
+    }
+//.
+};
+int main() {
+    Speller s;
+    Editor e;
+    std::cout << e.check("yanlis", s) << e.check("dogru", s);
+}
+~~~
+> 01
+i `main` artık `Editor e;` diyor ve denetleyiciyi `check`'e veriyor.
+# 10.6
+= Tasarımda en sık karıştırılan iki cümle: "X bir Y'dir" (**is-a**) ve "X'in bir Y'si vardır" (**has-a**). Yanlış seçim, 11. ünitede öğreneceğin inheritance'ı yanlış yerde kullanmana yol açar.
+= Sınama sorusu: "Y beklenen her yere X koyabilir miyim?" Hayvan beklenen yere köpek koyabilirsin. Motor beklenen yere araba koyamazsın. Demek ki araba bir motor değildir; motoru **vardır**.
+= "Has-a" bulduktan sonra iş bitmez; hangi has-a olduğunu sahiplik ve ömürle seçersin (10.2–10.5).
+~ "Evin mutfağı var" dersin, "ev bir mutfaktır" demezsin. "Papatya bir çiçektir" dersin.
+: Student has an Advisor | Var, ama yalnızca hatırlıyor.
+: Team has Players | Var, üyeler bağımsız.
+: Order has LineItems | Var ve sahibi.
+: Dog is an Animal | Tür ilişkisi.
+h Motor istenen bir yere arabayı takabilir misin?
++ Has-a'nın koddaki en sık hâli: işi içindeki nesneye yaptırmak. Araba motor olmadan da "çalıştır" diyebiliyor, çünkü isteği motora iletiyor.
+~~~run
+class Engine {
+public:
+    void start() { std::cout << "motor calisti "; }
+};
+class Car {
+public:
+    void start() { engine_.start(); std::cout << "gidiyoruz"; }
+private:
+    Engine engine_;          // has-a
+};
+int main() { Car c; c.start(); }
+~~~
+> motor calisti gidiyoruz
+@soru "Kare – Şekil" çifti is-a mı, has-a mı?
+% is-a
+! Şekil beklenen yerde kare kullanılabilir.
+@kod "Bilgisayarın bir klavyesi vardır." `Computer::type(text)` işi içindeki `Keyboard`'a yaptırsın.
+~~~
+class Keyboard {
+public:
+    void press(const std::string& s) const { std::cout << '[' << s << ']'; }
+};
+//? Computer class'ı
+class Computer {
+public:
+    void type(const std::string& text) const { keyboard_.press(text); }
+private:
+    Keyboard keyboard_;
+};
+//.
+int main() {
+    Computer c;
+    c.type("oop");
+}
+~~~
+> [oop]
+i Has-a: `Keyboard keyboard_;` bir üye.
+@kod `Playlist` "bir vector değildir", ama "bir vector'ü vardır". Dışarıya yalnızca `add(name)` ve `last()` sun.
+~~~
+//? Playlist class'ı
+class Playlist {
+public:
+    void add(std::string name) { songs_.push_back(name); }
+    std::string last() const { return songs_.at(songs_.size() - 1); }
+private:
+    std::vector<std::string> songs_;
+};
+//.
+int main() {
+    Playlist p;
+    p.add("A");
+    p.add("B");
+    std::cout << p.last();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> B
+i Vector private kalsın; son eleman `size() - 1` index'inde.
+# 10.7
+= Bir class ötekinin iç ayrıntılarını ne kadar çok bilirse, öteki değiştiğinde o kadar çok bozulur. Bu bağımlılığın miktarına **coupling** denir. Sıfır olamaz, class'lar birlikte çalışmak zorundadır; ama az olmalıdır.
+= Azaltmanın yolu 8.10'da başladı: ayrıntıyı sakla, küçük bir istek listesi bırak. Checkout yalnızca "şu tutarı çek" diyebiliyorsa ödeme şirketi değişince Checkout'a dokunulmaz.
+~ Priz ve fiş: televizyonu değiştirince duvarı kırmazsın. Kabloları doğrudan duvara lehimleseydin kırardın.
+: gateway.charge(total) | Yalnızca isteği söylüyor; nasıl çekildiğini bilmiyor.
+h Seçeneklerden hangisi "bir şey değişince az yer etkilensin" diyor?
++ Önce yüksek, sonra düşük coupling. İkincisinde kasanın iç düzeni değişse `payLow` satırı aynı kalır.
+~~~run
+class Register {
+public:
+    int coins{0};                           // herkese açık ayrıntı
+    int notes{0};
+    void charge(int amount) { notes += amount / 10; coins += amount % 10; }
+};
+void payHigh(Register& r, int amount) {     // kasanın iç düzenini biliyor
+    r.notes += amount / 10;
+    r.coins += amount % 10;
+}
+void payLow(Register& r, int amount) { r.charge(amount); }   // yalnızca isteği biliyor
+int main() {
+    Register a, b;
+    payHigh(a, 37);
+    payLow(b, 37);
+    std::cout << a.notes << a.coins << ' ' << b.notes << b.coins;
+}
+~~~
+> 37 37
+@soru İyi tasarımda coupling düşük mü olmalı, yüksek mi?
+% düşük
+! Değişikliklerin etkisi az yere yayılır.
+@kod `Screen`, `Thermometer`'ın iç verisine dokunmadan yalnızca `celsius()` sorusunu sorsun ve `21 C` yazdırsın.
+~~~
+class Thermometer {
+public:
+    double celsius() const { return (raw_ - 32) * 5 / 9; }
+private:
+    double raw_{69.8};     // içeride Fahrenheit
+};
+class Screen {
+public:
+//? show fonksiyonu
+    void show(const Thermometer& t) const { std::cout << t.celsius() << " C"; }
+//.
+};
+int main() {
+    Thermometer t;
+    Screen{}.show(t);
+}
+~~~
+> 21 C
+i Ekranın Fahrenheit'i bilmesine gerek yok.
+@duzelt `Checkout` ürünlerin saklanışını biliyor. `Cart`'a `total()` ekle, veriyi kapat ve `Checkout` yalnızca onu sorsun.
+~~~
+class Cart {
+public:
+//? total() ekle ve veriyi gizle
+//-     std::vector<int> prices{20, 30};
+    int total() const {
+        int sum{0};
+        for (int p : prices_) { sum += p; }
+        return sum;
+    }
+private:
+    std::vector<int> prices_{20, 30};
+//.
+};
+class Checkout {
+public:
+    void run(const Cart& c) const {
+//? yalnızca isteği söyle
+//-         std::cout << c.prices[0] + c.prices[1];
+        std::cout << c.total();
+//.
+    }
+};
+int main() {
+    Checkout{}.run(Cart{});
+}
+~~~
+r total\s*\(\s*\)
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> 50
+i Önce `Cart`'ın kendi toplamını bulmasını sağla.
+# 10.8
+= Coupling class'lar **arasına** baktı. **Cohesion** class'ın **içine** bakar: buradaki her şey aynı işe mi hizmet ediyor? Yüksekse iyi.
+= Sınama: class'ın işini "ve" kullanmadan anlatabiliyor musun? (8.11) `StudentManager` "not tutar ve e-posta yollar ve ekran çizer" ise cohesion düşüktür. Çözüm, bölmektir.
+= Bu iki kavram birbirine yardım eder: tek işi olan class'ın dışarıyla konuşacağı şey de azdır.
+~ Alet çantası: tornavidalar bir bölmede, vidalar bir bölmede. Çantada bir de çorap varsa bir şey yanlıştır.
+: Coupling | Arası: az olsun.
+: Cohesion | İçi: çok olsun.
+h Biri "az olsun", öteki "çok olsun" idi. Hangisi hangisiydi?
++ Karışık bir class'ı ikiye bölünce ne kazandığımıza bakalım: notları hesaplayan class artık ekranı bilmiyor.
+~~~run
+class GradeBook {                    // tek iş: notlar
+public:
+    void add(int g) { sum_ += g; ++count_; }
+    double average() const { return count_ == 0 ? 0 : static_cast<double>(sum_) / count_; }
+private:
+    int sum_{0};
+    int count_{0};
+};
+class GradeView {                    // tek iş: göstermek
+public:
+    void show(const GradeBook& b) const { std::cout << "Ortalama: " << b.average(); }
+};
+int main() {
+    GradeBook b;
+    b.add(70);
+    b.add(85);
+    GradeView{}.show(b);
+}
+~~~
+> Ortalama: 77.5
+@soru Class'ın içindeki işlerin birbirine uyumuna ne denir? (İngilizce)
+% cohesion
+! Yüksek olması istenir.
+@kod `GradeBook`'a amacına uyan bir işlem ekle: `passed()` ortalama en az 60 ise true versin. Ekrana yazdırma ekleme.
+~~~
+class GradeBook {
+public:
+    void add(int g) { sum_ += g; ++count_; }
+    double average() const { return count_ == 0 ? 0 : static_cast<double>(sum_) / count_; }
+//? passed()
+    bool passed() const { return average() >= 60; }
+//.
+private:
+    int sum_{0};
+    int count_{0};
+};
+int main() {
+    GradeBook b;
+    b.add(50);
+    std::cout << b.passed();
+    b.add(80);
+    std::cout << b.passed();
+}
+~~~
+> 01
+i Var olan `average()` fonksiyonunu kullan.
+@duzelt `Manager` iki ayrı işi yapıyor. `Stock` (add, count) ve `Label` (`print(int)` → `Adet: n`) diye ikiye böl.
+~~~
+//? iki class'a böl
+//- class Manager {
+//- public:
+//-     void add(int n) { count_ += n; }
+//-     void print() const { std::cout << "Adet: " << count_; }
+//- private:
+//-     int count_{0};
+//- };
+class Stock {
+public:
+    void add(int n) { count_ += n; }
+    int count() const { return count_; }
+private:
+    int count_{0};
+};
+class Label {
+public:
+    void print(int n) const { std::cout << "Adet: " << n; }
+};
+//.
+int main() {
+    Stock s;
+    s.add(4);
+    s.add(3);
+    Label{}.print(s.count());
+}
+~~~
+> Adet: 7
+i `main`'deki kullanım sana iki class'ın arayüzünü söylüyor.
+# 10.9
+= Artık bütün parçalar elinde. Sıra önemli: **önce anlam, sonra çizim, en son kod.** Tersten gidip "burada pointer var, demek ki association" dersen yanılabilirsin.
+= Üç soru çoğu durumu çözer. Bağ iş bitince unutuluyor mu? Evetse dependency. Biri ötekinin sahibi mi, birlikte mi ölüyorlar? Evetse composition. Sahibi değil ama bir grup mu kuruyor? Evetse aggregation, değilse association.
+= Ayrı bir soru da şu: "Bu, onun bir türü mü?" Evetse generalization.
+~ Doktor teşhis koyarken önce belirtileri sorar (anlam), sonra dosyaya yazar (UML), en son ilacı verir (kod).
+: Hospital | Kayıtlara bağ tutuyor, sahibi değil.
+: Department | Çalışanlar bir grup oluşturuyor.
+: Document | Değer saklıyor: sahibi.
+: Report | Parametre: iş süresince.
+: Circle | Shape'in yerine geçebilir.
+h Belge silinince paragraflara ne oluyor? Bu, "sahip" cümlesi mi?
++ Mağaza örneğinin üç ilişkisi tek bir küçük programda. Her üyeye ve parametreye bakıp adını kendin söyle, sonra yorumla karşılaştır.
+~~~run
+class Customer { public: std::string name; };
+class PaymentGateway { public: void charge(int t) const { std::cout << t << " cekildi"; } };
+class LineItem { public: int price; };
+class Order {
+public:
+    Order(Customer& c) : customer_{c} {}
+    void add(int price) { items_.push_back(LineItem{price}); }
+    void pay(const PaymentGateway& g) const {        // dependency
+        int total{0};
+        for (const auto& i : items_) { total += i.price; }
+        std::cout << customer_.name << ": ";
+        g.charge(total);
+    }
+private:
+    Customer& customer_;                             // association
+    std::vector<LineItem> items_;                    // composition
+};
+int main() {
+    Customer ada{"Ada"};
+    Order o{ada};
+    o.add(30);
+    o.add(12);
+    o.pay(PaymentGateway{});
+}
+~~~
+> Ada: 42 cekildi
+@soru "Sepet, Ürün nesnelerinin adreslerini tutar; sepet boşalsa da ürünler rafta durur ve sepet bir ürün grubudur." Hangi ilişki? (İngilizce)
+% aggregation
+! Grup var, sahiplik yok.
+@kod `Document` paragraflarının sahibi olsun: `add(text)` ve `length()` (bütün paragrafların toplam karakter sayısı).
+~~~
+class Paragraph { public: std::string text; };
+//? Document class'ı
+class Document {
+public:
+    void add(std::string text) { parts_.push_back(Paragraph{text}); }
+    std::size_t length() const {
+        std::size_t n{0};
+        for (const auto& p : parts_) { n += p.text.size(); }
+        return n;
+    }
+private:
+    std::vector<Paragraph> parts_;
+};
+//.
+int main() {
+    Document d;
+    d.add("merhaba");
+    d.add("oop");
+    std::cout << d.length();
+}
+~~~
+> 10
+i Composition: `std::vector<Paragraph>`.
+@kod Küçük bir okul: `Course` bir `Teacher` tanır (hep vardır), öğrencileri gruplar (`enroll(Student&)`), `report(const Printer&)` ile yazdırır. Çıktı `Kaya:2`.
+~~~
+class Teacher { public: std::string name; };
+class Student { public: int id; };
+class Printer { public: void print(const std::string& a, std::size_t n) const { std::cout << a << ':' << n; } };
+//? Course: association + aggregation + dependency
+class Course {
+public:
+    Course(Teacher& t) : teacher_{t} {}
+    void enroll(Student& s) { students_.push_back(&s); }
+    void report(const Printer& p) const { p.print(teacher_.name, students_.size()); }
+private:
+    Teacher& teacher_;
+    std::vector<Student*> students_;
+};
+//.
+int main() {
+    Teacher kaya{"Kaya"};
+    Student a{1}, b{2};
+    Course oop{kaya};
+    oop.enroll(a);
+    oop.enroll(b);
+    oop.report(Printer{});
+}
+~~~
+r Teacher\s*&
+r Student\s*\*
+> Kaya:2
+i Üye reference, pointer vector'ü ve parametre: her ilişkiye bir araç.

@@ -1,0 +1,367 @@
+# 2.1
+= Program bir bilgiyi daha sonra kullanacaksa bir yere koymalıdır. **Değişken**, bellekte bu iş için ayrılmış, adı olan bir yerdir.
+= C++ her yerin ne tutacağını baştan bilmek ister. `int` tam sayı, `double` ondalıklı sayı, `bool` doğru/yanlış tutar. Tip bir kez seçilir ve değişmez; içindeki değer değişebilir.
+= İlk değeri hemen vermek iyi alışkanlıktır. `int age{21};` "tam sayı tutan, adı age olan bir yer ayır ve içine 21 koy" demektir.
+~ Etiketli saklama kapları gibi. Etiket (ad) kapta ne olduğunu söyler. Çorba kabına kitap sığmaz; kabın türü (tip) ne konabileceğini belirler.
+: int age{21} | Tam sayı tutan `age` yaratılır ve değeri 21 olur.
+: double rate | Ondalıklı sayı için `double`. Virgül yerine nokta kullanılır.
+: bool active | `bool` yalnızca `true` veya `false` tutar.
+: std::cout | Üç değer arasına boşluk koyarak yazdırır. `true` ekrana 1 olarak çıkar.
+h Süslü parantezin "liste" gibi göründüğünü düşün.
++ Bir oyundaki puanı izleyelim. Yer aynı kalır, içindeki değer değişir. Tipi baştan `int` olduğu için hep tam sayı tutar.
+~~~run
+int score{0};
+std::cout << score << ' ';
+score = 50;
+std::cout << score << ' ';
+score = score + 25;
+std::cout << score;
+~~~
+> 0 50 75
+@soru Bu kod ne yazdırır?
+~~~
+int coins{5};
+coins = 8;
+std::cout << coins;
+~~~
+% 8
+! Yeni değer eskisinin yerini alır.
+@kod Fiyatı tutan `price` (19.5) ve adedi tutan `quantity` (4) değişkenlerini uygun tiplerle tanımla.
+~~~
+//? iki değişkeni tanımla
+double price{19.5};
+int quantity{4};
+//.
+std::cout << price * quantity;
+~~~
+> 78
+i Fiyat ondalıklı, adet tam sayı.
+@kod İki değişkenin değerlerini üçüncü bir değişken yardımıyla değiştir.
+~~~
+int a{1};
+int b{2};
+//? a ve b'nin değerlerini yer değiştir
+int temp{a};
+a = b;
+b = temp;
+//.
+std::cout << a << ' ' << b;
+~~~
+> 2 1
+i `a = b;` yazınca a'nın eski değeri kaybolur. Onu önce bir yerde sakla.
+# 2.2
+= 3.7'yi yalnızca tam sayı tutan bir yere koymak istersen `.7` kaybolur. Bilgi kaybettiren bu dönüşüme **narrowing** denir. Süslü parantez böyle bir kaybı kabul etmez ve derleyici seni uyarır. Bu iyi bir şeydir: hata, program çalışmadan yakalanır.
+= İkinci tehlike hiç değer vermemektir. `int age;` yer ayırır ama içini temizlemez. Orada önceden kalan rastgele bir şey olabilir. Bu değeri okumak **undefined behavior** oluşturabilir: C++ sonuç hakkında hiçbir söz vermez.
+~ Otelde temizlenmemiş bir odaya girmek gibi: içeride ne bulacağını bilemezsin. `{0}` yazmak odayı temizletmektir.
+: int age{0} | Değeri baştan bellidir: 0. Okumak güvenlidir.
+: std::cout | Güvenle yazdırılır.
+: // int age; | Yorum satırı: böyle yazsaydık değer belirsiz olurdu.
+: // int count | Yorum satırı: `{3.7}` kesir kaybettireceği için derleyici reddederdi.
+h Süslü parantez kayıp gördüğünde susuyor muydu, itiraz mı ediyordu?
++ Eşittir işareti aynı kaybı sessizce kabul eder. Aşağıda 3.7'nin kesri uyarısız gider. Süslü parantezin değeri, seni bu sessiz kayıptan korumasıdır.
+~~~run
+int kept = 3.7;       // derlenir, .7 atılır
+std::cout << kept;
+~~~
+> 3
+@soru `int n = 9.9; std::cout << n;` ne yazdırır?
+~~~
+int n = 9.9;
+std::cout << n;
+~~~
+% 9
+! Yuvarlama yapılmaz, kesirli kısım atılır.
+@duzelt Derleyici narrowing yüzünden itiraz ediyor. Değeri kaybetmeyecek tipi seç.
+~~~
+//? tipi düzelt
+//- int temperature{36.6};
+double temperature{36.6};
+//.
+std::cout << temperature;
+~~~
+> 36.6
+i Kesirli sayı hangi tipte saklanır?
+@duzelt `total` başlangıç değeri almadan kullanılıyor. Sonuç her zaman 15 olacak şekilde düzelt.
+~~~
+//? total'e ilk değer ver
+//- int total;
+int total{0};
+//.
+total = total + 5;
+total = total + 10;
+std::cout << total;
+~~~
+r total\s*(\{\s*0?\s*\}|=\s*0|\(\s*0\s*\))
+> 15
+i Toplama başlamadan önce kutunun içi 0 olmalı. (Belirsiz değer bazen 0 çıkar; bu, kodun doğru olduğu anlamına gelmez.)
+# 2.3
+= Aynı evde iki kişi "anahtar" derse hangi anahtar olduğu bulunulan odaya bağlıdır. C++'ta bir ad, bildirildiği **block** içinde geçerlidir. Block, `{` ile `}` arasıdır. `}` gelince ad görünmez olur.
+= İçerideki block aynı adı yeniden tanımlarsa içerideyken içteki kullanılır. Dıştaki yok olmaz, yalnızca gizlenir. Buna **shadowing** denir ve karışıklığa yol açtığı için kaçınmak iyidir.
+= Bütün fonksiyonların dışındaki değişken **global**'dir. Her yerden değişebildiği için "bunu kim bozdu?" sorusunu zorlaştırır.
+~ Okulda "müdür" dersen okul müdürü, spor kulübünde "müdür" dersen kulüp müdürü anlaşılır. Aynı kelime, bulunduğun yere göre başka kişiyi gösterir.
+: int age{18} | Fonksiyonların dışında: global. Dosyanın geri kalanından görülebilir.
+: int age{16} | `main` içinde aynı adla ikinci bir değişken. Buradan sonra dıştakini gizler.
+: std::cout | En yakın `age` bulunur: 16.
+h Derleyici adı ararken en içteki block'tan başlar.
++ İç block'taki değişikliğin dıştakine dokunmadığını izleyelim. İki ayrı kutu var; yalnızca etiketleri aynı.
+~~~run
+int x{1};
+{
+    int x{50};
+    x = x + 1;
+    std::cout << x << ' ';
+}
+std::cout << x;
+~~~
+> 51 1
+@soru Bu kod ne yazdırır?
+~~~
+int n{3};
+{
+    int n{9};
+}
+std::cout << n;
+~~~
+% 3
+! İçteki `n` kapanan parantezle biter, dıştaki yeniden görünür.
+@duzelt Puan 10 artmalıydı, ama ekrana 5 çıkıyor. İçerideki gereksiz bildirimi bul.
+~~~
+int score{5};
+{
+//? dıştaki score'u değiştir
+//-     int score{15};
+    score = 15;
+//.
+}
+std::cout << score;
+~~~
+> 15
+i Tipin yazıldığı satır yeni bir değişken yaratır. Var olanı değiştirmek için tip yazılmaz.
+@duzelt `area`, block'un dışında görünmediği için program derlenmiyor. Block'tan çıkmadan hesaplanan değeri dışarıda kullanılabilir yap.
+~~~
+//? area'yı doğru yerde bildir
+//- {
+//-     int area{4 * 5};
+//- }
+int area{0};
+{
+    area = 4 * 5;
+}
+//.
+std::cout << area;
+~~~
+> 20
+i Adı block'tan önce bildir, içeride yalnızca değer ata.
+# 2.4
+= Şimdiye kadar değerleri biz yazdık. Kullanıcıdan almak için `std::cin` kullanılır. Program `std::cin >> x;` satırına gelince durur, klavyeden yazılmasını bekler, yazılanı `x`'e koyar.
+= Okların yönü bilginin yönüdür. `cout <<` ekrana doğru, `cin >>` değişkene doğru akar.
+= Okunan değer değişkenin tipine çevrilir. `int` bekliyorsan "12" metni 12 sayısı olur.
+~ `cout` hoparlör, `cin` mikrofondur. Hoparlöre ses gönderirsin, mikrofondan ses alırsın.
+: "Room width: " | Kullanıcıya ne yazması gerektiğini söyler. Bu satır olmasa program boş ekranda bekler.
+: int roomWidth{} | Gelen değer için yer hazırlar. `{}` 0 ile başlatır.
+: std::cin >> roomWidth | Program durur, yazılan sayıyı `roomWidth`'e koyar.
+: "Room length: " | Aynı adımlar ikinci değer için tekrarlanır.
+: int area | İki değer geldikten sonra çarpılır. Bu satır okumalardan önce olsaydı 0 çıkardı.
+: "Area: " | Metin, sayı ve metin art arda yazdırılır.
+h Okuma yapan araç `cin`. Okun ucu değişkene bakmalı.
++ Önce metin, sonra sayı okuyalım. `std::cin >>` boşlukta durur; bu yüzden "Ada 20" iki ayrı okumaya bölünür.
+~~~run <Ada 20
+std::string name;
+int age{};
+std::cin >> name >> age;
+std::cout << name << " gelecek yil " << age + 1;
+~~~
+> Ada gelecek yil 21
+@soru Kullanıcı `4 6` yazarsa bu kod ne yazdırır?
+~~~ <4 6
+int a{}, b{};
+std::cin >> a >> b;
+std::cout << a * b;
+~~~
+% 24
+! İlk sayı `a`'ya, ikincisi `b`'ye gider.
+@kod Bir sayı oku ve iki katını yazdır.
+~~~ <21
+int number{};
+//? oku ve iki katını yazdır
+std::cin >> number;
+std::cout << number * 2;
+//.
+~~~
+> 42
+i Önce `std::cin >> number;`, sonra yazdırma.
+@kod Üç sınav notu oku, ortalamasını ondalıklı olarak yazdır.
+~~~ <70 85 91
+//? üç not oku, ortalamayı yazdır
+double a{}, b{}, c{};
+std::cin >> a >> b >> c;
+std::cout << (a + b + c) / 3;
+//.
+~~~
+> 82
+i Notları `double` olarak oku. Toplamı parantez içine al, yoksa yalnızca son not 3'e bölünür.
+# 2.5
+= Bilgisayar her şeyi sayı olarak saklar. **Tip**, o sayıların nasıl okunacağını söyler. 65 sayısı `int` ise altmış beştir, `char` ise 'A' harfidir.
+= Temel tipler dilin içindedir: `int`, `char`, `bool`, `double`. `std::string` ise bunlarla kurulmuş hazır bir **class**'tır. Bu ayrımı 8. ünitede kendi class'ını yazarken anlayacaksın.
+= Ondalıklı sayılar yaklaşıktır. 1/3'ü ondalık yazınca sonsuza gittiği gibi, 0.1 de ikilik sistemde tam yazılamaz.
+~ Tip bir gözlüktür. Aynı işaretlere tarih gözlüğüyle bakarsan gün, para gözlüğüyle bakarsan lira görürsün.
+: bool gameOver | Evet/hayır bilgisi.
+: char grade | Tek karakter. Tek tırnak kullanılır.
+: double pi | Ondalıklı sayı. Çok basamak yazsak da ekranda varsayılan 6 anlamlı basamak görünür.
+: std::boolalpha | Bundan sonra bool değerler 1/0 yerine true/false yazılır.
+h Hangisinin önünde bir kütüphane adı var?
++ Aynı sayıya iki farklı tiple bakalım.
+~~~run
+int number{65};
+char letter{65};
+std::cout << number << ' ' << letter;
+~~~
+> 65 A
+@soru Bu kod ne yazdırır?
+~~~
+std::cout << std::boolalpha << (5 > 3);
+~~~
+% true
+! `5 > 3` bir bool üretir; `boolalpha` onu kelimeyle yazdırır.
+@kod Bir ürünü anlatan üç değişken tanımla: `code` ('K'), `price` (12.75), `inStock` (doğru).
+~~~
+//? üç değişkeni uygun tiplerle tanımla
+char code{'K'};
+double price{12.75};
+bool inStock{true};
+//.
+std::cout << std::boolalpha << code << ' ' << price << ' ' << inStock;
+~~~
+> K 12.75 true
+i Tek karakter `char`, kesirli sayı `double`, evet/hayır `bool`.
+@duzelt Harf notu için çift tırnak kullanılmış ve program derlenmiyor. Düzelt.
+~~~
+//? karakter literal'ini düzelt
+//- char grade{"B"};
+char grade{'B'};
+//.
+std::cout << "Not: " << grade;
+~~~
+> Not: B
+i `"B"` bir metindir. Tek karakterin işareti farklıydı.
+# 2.6
+= Her tip bellekte sınırlı yer kaplar, bu yüzden sınırlı büyüklükte sayı tutar. Sınırı aşmaya **overflow** (taşma) denir.
+= **Unsigned** tiplerde (yalnızca sıfır ve pozitif) kural bellidir: en büyükten sonra 0'a dönülür. **Signed** `int` için ise C++ hiçbir söz vermez: undefined behavior.
+= `sizeof` bir tipin kaç byte yer kapladığını, `std::numeric_limits` ise sınırlarını söyler. Ezberlemek yerine sorarsın.
+~ Eski arabaların kilometre sayacı 99999'dan sonra 00000'a döner. Unsigned böyledir. Signed taşma ise sayacın bozulmasıdır: ne göstereceği belli değildir.
+: unsigned int x | `UINT_MAX`, unsigned int'in tutabildiği en büyük sayıdır.
+: ++x | Bir artırınca sınır aşılır ve değer 0'a döner.
+: std::cout | `sizeof(char)` tanım gereği 1'dir.
+: // int y | Aynı şeyi `int` ile yapmak undefined behavior olurdu; bu yüzden yorumda.
+h Başa dönme kuralı hangi tür tipler için geçerliydi?
++ Tersinden bakalım: unsigned 0'dan bir çıkarırsan en büyük sayıya gidersin. "Adet eksi bir" hesaplarında sık yapılan bir hatadır.
+~~~run
+unsigned int count{0};
+--count;
+std::cout << (count == UINT_MAX);
+~~~
+> 1
+@soru `sizeof(char)` kaçtır?
+~~~
+std::cout << sizeof(char);
+~~~
+% 1
+! char'ın boyutu ölçü birimidir, hep 1'dir.
+@kod `int` tipinin tutabildiği en büyük değeri `std::numeric_limits` ile al ve `INT_MAX` ile karşılaştır.
+~~~
+//? largest değişkenine en büyük int'i koy
+int largest{std::numeric_limits<int>::max()};
+//.
+std::cout << std::boolalpha << (largest == INT_MAX);
+~~~
+> true
+i Kalıp: `std::numeric_limits<tip>::max()`
+@duzelt Dünya nüfusu `int`'e sığmıyor. Daha geniş bir tam sayı tipi seç.
+~~~
+//? tipi genişlet
+//- int people{8000000000};
+long long people{8000000000};
+//.
+std::cout << people;
+~~~
+> 8000000000
+i `long long` en az 64 bit genişliğindedir.
+# 2.7
+= Koda doğrudan yazdığın her değer bir **literal**'dir: `12`, `'J'`, `"Frank"`. Derleyici tipini yazılışından anlar. Nokta varsa double, tek tırnak varsa char, çift tırnak varsa metin.
+= Bazı karakterleri metnin içine doğrudan yazamazsın. Örneğin `"` metni bitirir. Bunlar için ters bölüyle başlayan **escape sequence** kullanılır: `\"`, `\n`, `\t`.
+~ Ters bölü, "bir sonraki harfi olduğu gibi okuma, özel anlamına bak" diyen bir işarettir.
+: std::cout | `\t` sekme boşluğu bırakır, `\n` alt satıra geçirir. Ekranda ters bölü görünmez.
+h Son ek yoksa double. Buradaki son harf ne?
++ Tırnakları metnin içine koyalım ve bir dosya yolu yazalım. Ters bölünün kendisini yazmak için iki tane gerekir.
+~~~run
+std::cout << "Dedi ki: \"Basla\"\n";
+std::cout << "C:\\ders\\oop";
+~~~
+> Dedi ki: "Basla"
+> C:\ders\oop
+@soru `42u` literal'indeki `u` tipi ne yapar? (İngilizce tek kelime)
+% unsigned
+! `42` int, `42u` unsigned int'tir.
+@kod Tek bir `std::cout` ile üç satır yazdır: `1`, `2`, `3`.
+~~~
+//? \n kullanarak üç satır yazdır
+std::cout << "1\n2\n3";
+//.
+~~~
+> 1
+> 2
+> 3
+i `\n` metnin ortasında da kullanılabilir.
+@kod Ekrana tam olarak şunu yazdır: `Dosya: "C:\temp"`
+~~~
+//? tırnak ve ters bölüyü escape et
+std::cout << "Dosya: \"C:\\temp\"";
+//.
+~~~
+> Dosya: "C:\temp"
+i Metin içindeki her `"` için `\"`, her `\` için `\\` yaz.
+# 2.8
+= Bazı değerler hiç değişmemelidir: pi, bir yıldaki ay sayısı. `const` derleyiciye "bunu değiştirmeye kalkarsam beni durdur" demektir. Yanlışlıkla değiştirirsen program derlenmez.
+= `constexpr` daha güçlüdür: değer derleme sırasında bilinmelidir. Kullanıcıdan okunan bir sınır `const` olabilir, ama `constexpr` olamaz.
+= `#define` çok daha eskidir. Derleyici onu görmez; preprocessor metni değiştirir. Tipi ve sınırı yoktur, bu yüzden tercih edilmez.
+~ `const` mürekkeple yazılmış nottur: yazdıktan sonra silinmez. `constexpr` ise kitabın basımından önce sayfaya konmuş yazıdır.
+: #define | Preprocessor her `PI` kelimesini sayıyla değiştirir. Tip denetimi yoktur.
+: inline constexpr | Aynı değer, bu kez gerçek bir C++ nesnesi: tipi var, scope kurallarına uyar.
+: const int userLimit | Değer program çalışırken `readLimit()`'ten gelir. Sonra değişemez.
+: constexpr int | 12 zaten derleme sırasında bellidir.
+h `readLimit()` ne zaman çalışır: derlerken mi, program çalışırken mi?
++ `const`'un seni nasıl koruduğuna bakalım. Yorumdaki satırı açarsan derleyici programı reddeder.
+~~~run
+const int maxStudents{40};
+int registered{38};
+// maxStudents = 100;   // derlenmez: const değiştirilemez
+std::cout << maxStudents - registered << " yer kaldi";
+~~~
+> 2 yer kaldi
+@soru Bir yıldaki ay sayısı gibi derlerken bilinen sabitler için hangi anahtar kelime tercih edilir?
+% constexpr
+! Değer derleme anında belli olduğu için `constexpr` uygundur.
+@kod KDV oranını (0.20) derleme zamanı sabiti `vat` olarak tanımla ve 100 liralık ürünün vergili fiyatını yazdır.
+~~~
+//? constexpr sabiti ve hesabı yaz
+constexpr double vat{0.20};
+std::cout << 100 * (1 + vat);
+//.
+~~~
+r constexpr
+> 120
+i `constexpr double vat{0.20};` ile başla.
+@duzelt Bu kod bir const nesneyi değiştirmeye çalışıyor. Sabit kalsın, değişen değer için ayrı değişken kullan.
+~~~
+const int startLives{3};
+//? canı ayrı bir değişkende azalt
+//- startLives = startLives - 1;
+//- std::cout << startLives;
+int lives{startLives};
+lives = lives - 1;
+std::cout << startLives << ' ' << lives;
+//.
+~~~
+r (const(expr)?\s+int|int\s+const)\s+startLives
+> 3 2
+i `int lives{startLives};` ile kopya al. Sonunda önce sabiti, sonra kalan canı yazdır.

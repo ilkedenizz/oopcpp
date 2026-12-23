@@ -1,0 +1,557 @@
+# 6.1
+= Aynı hesabı programın beş yerinde yapıyorsan ve hesap değişirse beş yeri düzeltmen gerekir. **Fonksiyon** bu işi bir kez yazıp adıyla çağırmanı sağlar.
+= Bir fonksiyonun üç bilgisi vardır: ne alır, ne verir, adı ne. `int add(int a, int b)` "iki int alır, bir int verir, adı add" demektir.
+= Derleyici dosyayı yukarıdan aşağı okur. Çağrıyı gördüğünde fonksiyonu tanıyor olmalıdır. Gövdeyi aşağıya yazacaksan yukarıya yalnızca tanıtım satırını koyarsın: **declaration (prototype)**. Gövdenin olduğu yer **definition**'dır.
+~ Kahve makinesi: içine su ve kahve koyarsın (parametre), düğmeye basarsın (çağrı), fincanda kahve çıkar (dönüş değeri). İçinde ne olduğunu bilmen gerekmez. Prototype ise kutunun üstündeki tanıtım yazısıdır.
+: int add(int a, int b); | Tanıtım. Sonunda `;` var, gövde yok.
+: int main() | Program buradan başlar.
+: int sum{add(3, 4)} | Çağrı: 3 `a`'ya, 4 `b`'ye gider. Dönen 7 `sum`'a konur.
+: std::cout | 7.
+: int add(int a, int b) { | Definition: asıl iş burada.
+: return a + b | Sonucu çağırana verir ve fonksiyon biter.
+h Derleyici `main` içindeki çağrıya geldiğinde `add` adını daha önce görmüş olur mu?
++ Fonksiyonu `main`'den önce yazarsan ayrı prototype gerekmez, çünkü definition aynı zamanda tanıtımdır. Aynı fonksiyonu üç kez kullanmanın rahatlığına bak.
+~~~run
+int withTax(int price) {
+    return price + price / 5;
+}
+int main() {
+    std::cout << withTax(100) << ' ' << withTax(50) << ' ' << withTax(10);
+}
+~~~
+> 120 60 12
+@soru Bu kod ne yazdırır?
+~~~
+int twice(int n) { return n * 2; }
+int main() { std::cout << twice(twice(3)); }
+~~~
+% 12
+! İçteki çağrı 6 verir, dıştaki 6'yı ikiye katlar.
+@kod Bir sayının karesini veren `square` fonksiyonunu yaz.
+~~~
+//? square fonksiyonu
+int square(int n) {
+    return n * n;
+}
+//.
+int main() {
+    std::cout << square(5) << ' ' << square(-3);
+}
+~~~
+> 25 9
+i `int square(int n) { return ...; }`
+@kod `max3` fonksiyonunun prototype'ını `main`'den önce, tanımını sonra yaz. Üç sayının en büyüğünü versin.
+~~~
+//? prototype
+int max3(int a, int b, int c);
+//.
+int main() {
+    std::cout << max3(4, 11, 7);
+}
+//? definition
+int max3(int a, int b, int c) {
+    int largest{a};
+    if (b > largest) { largest = b; }
+    if (c > largest) { largest = c; }
+    return largest;
+}
+//.
+~~~
+> 11
+i Prototype, definition'ın ilk satırının `;` ile biten hâlidir.
+# 6.2
+= Program büyüyünce tek dosya kitap gibi uzar. Fonksiyonlar konularına göre dosyalara ayrılır. Ama `main.cpp` başka dosyadaki `add`'i nasıl tanıyacak?
+= Çözüm iki parçalıdır. `math_utils.h` (**header**) yalnızca tanıtımı taşır. `math_utils.cpp` asıl gövdeyi taşır. Kullanan dosya header'ı include eder; preprocessor tanıtımı oraya kopyalar.
+= Gövdeyi bulup çağrıya bağlamak **linker**'ın işidir. Bu, derlemeden sonraki adımdır.
+~ Restoran menüsü header'dır: neler olduğunu gösterir. Mutfak `.cpp`'dir: yemek orada yapılır. Müşteri yalnızca menüye bakar.
+: // math_utils.h | Birinci dosya: tanıtım.
+: int add(int a, int b); | Yalnızca imza.
+: // math_utils.cpp | İkinci dosya: gövde.
+: int add(int a, int b) { | Asıl kod burada, bir kez.
+: // main.cpp | Üçüncü dosya: kullanan taraf.
+: #include "math_utils.h" | Kendi dosyamız olduğu için çift tırnak. Tanıtım buraya kopyalanır.
+: int result | Çağrı yapılabilir; gövdeyi linker bağlar.
+h Header ne taşıyordu: tanıtım mı, gövde mi? Gövde öteki dosyada.
++ Tek dosyada aynı düzeni taklit edebiliriz: üstte "header" bölümü, ortada kullanan kod, altta "cpp" bölümü. Ortadaki kod gövdeyi hiç görmeden derlenir.
+~~~run
+// --- shapes.h ---
+int area(int width, int height);
+
+// --- main.cpp ---
+int main() {
+    std::cout << area(4, 5);
+}
+
+// --- shapes.cpp ---
+int area(int width, int height) {
+    return width * height;
+}
+~~~
+> 20
+@soru Fonksiyonun gövdesi genellikle hangi uzantılı dosyada durur?
+% .cpp
+! `.h` tanıtımı, `.cpp` gövdeyi taşır.
+@kod "Header" bölümüne `perimeter` fonksiyonunun tanıtımını yaz. Gövde aşağıda hazır.
+~~~
+// --- shapes.h ---
+//? tanıtım satırı
+int perimeter(int width, int height);
+//.
+
+int main() {
+    std::cout << perimeter(3, 4);
+}
+
+// --- shapes.cpp ---
+int perimeter(int width, int height) {
+    return 2 * (width + height);
+}
+~~~
+> 14
+i Gövdenin ilk satırını al, `{` yerine `;` koy.
+@duzelt Tanıtım ile tanım uyuşmuyor ve program bağlanamıyor (linker hatası). Tanıtımı düzelt.
+~~~
+// --- grade.h ---
+//? parametre tipleri tanımla aynı olmalı
+//- bool passed(int score);
+bool passed(double score);
+//.
+
+int main() {
+    std::cout << passed(59.5);
+}
+
+// --- grade.cpp ---
+bool passed(double score) {
+    return score >= 59.5;
+}
+~~~
+> 1
+i Linker, tanıtımdaki imzanın aynısını arar. Tipleri karşılaştır.
+# 6.3
+= Bir arkadaşına notlarının **fotokopisini** verirsen üstüne ne yazarsa yazsın senin defterin değişmez. C++ varsayılan olarak böyle çalışır: **pass-by-value**. Fonksiyon değerin kopyasını alır.
+= Çağrıda verdiğin değere **argüman**, fonksiyonun içindeki kopyanın adına **parametre** denir.
+= Fonksiyonun yaptığı işin sonucunu almak istiyorsan `return` ile geri istersin. `return` aynı anda fonksiyonu bitirir. Sonuç vermeyen fonksiyonun dönüş tipi `void`'dir.
+~ Fotokopi: üstünü karalamak aslını değiştirmez. Düzeltilmiş hâlini istiyorsan arkadaşının sana geri vermesi gerekir (`return`).
+: void addOne(int number) | `number`, gelen değerin kopyası olacak.
+: ++number | Kopya 6 olur.
+: int value{5} | Asıl değişken.
+: addOne(value) | 5 kopyalanıp gönderilir. Dönen bir şey yok.
+: std::cout | Asıl değişken hâlâ 5.
+h `number` ile `x` aynı kutu mu, kopya mı? Değişen hangisi?
++ Aynı işi sonuç alarak yapalım. Fonksiyon yeni değeri verir, biz onu saklarız. Early return de görüyorsun: özel durum başta bitirilir.
+~~~run
+int discounted(int price) {
+    if (price < 100) { return price; }   // early return
+    return price - 20;
+}
+int main() {
+    int price{150};
+    price = discounted(price);
+    std::cout << price << ' ' << discounted(60);
+}
+~~~
+> 130 60
+@soru Bu kod ne yazdırır?
+~~~
+void reset(int n) { n = 0; }
+int main() {
+    int score{9};
+    reset(score);
+    std::cout << score;
+}
+~~~
+% 9
+! Sıfırlanan yalnızca kopyadır.
+@duzelt `value` 6 olmalı. Fonksiyon sonucu geri versin ve `main` onu saklasın.
+~~~
+//? sonucu döndür ve sakla
+//- void addOne(int number) {
+//-     ++number;
+//- }
+int addOne(int number) {
+    return number + 1;
+}
+//.
+int main() {
+    int value{5};
+//? 
+//-     addOne(value);
+    value = addOne(value);
+//.
+    std::cout << value;
+}
+~~~
+> 6
+i Dönüş tipi `void` olmaktan çıkmalı; çağrının sonucu `value`'ya atanmalı.
+@kod `letter(score)` fonksiyonunu early return ile yaz: 85 ve üstü 'A', 60 ve üstü 'B', gerisi 'F'.
+~~~
+//? early return kullan
+char letter(int score) {
+    if (score >= 85) { return 'A'; }
+    if (score >= 60) { return 'B'; }
+    return 'F';
+}
+//.
+int main() {
+    std::cout << letter(90) << letter(70) << letter(10);
+}
+~~~
+> ABF
+i `return` fonksiyonu bitirdiği için `else` gerekmez.
+# 6.4
+= Çayı söylerken "şekerli mi?" diye sormazlarsa varsayılan bir hâli vardır. **Default argument** budur: çağıran bir şey söylemezse fonksiyon hazır değeri kullanır.
+= Derleyici argümanları soldan sağa eşleştirir. Eksik olanlar ancak **sondakiler** olabilir. Ortadaki bir parametreyi atlamanın yolu yoktur; bu yüzden varsayılanlar sona yazılır.
+~ Pizza siparişi: boy söylemek zorunlu, "ekstra peynir" söylenmezse yok sayılır.
+: bool logging = true, int retries = 3 | Son iki parametrenin hazır değeri var: `configure(5)` çağrısı yeter.
+: int speed = 10, bool logging, | Geçersiz: ilk parametrenin varsayılanı var ama sağındaki `logging` zorunlu. Derleyici reddeder.
+h Çağrıda yalnızca `value` verildi. Eksik kalan parametrenin satırda yazılı bir değeri var mı?
++ Aynı fonksiyonu üç farklı şekilde çağıralım.
+~~~run
+int volume(int length, int width = 1, int height = 1) {
+    return length * width * height;
+}
+int main() {
+    std::cout << volume(5) << ' ' << volume(5, 4) << ' ' << volume(5, 4, 3);
+}
+~~~
+> 5 20 60
+@soru Bu kod ne yazdırır?
+~~~
+int add(int a, int b = 10) { return a + b; }
+int main() { std::cout << add(1) + add(1, 1); }
+~~~
+% 13
+! `add(1)` 11, `add(1, 1)` 2.
+@kod `greet` fonksiyonunun ikinci parametresine `"Merhaba"` varsayılanını ver.
+~~~
+//? varsayılanlı parametre
+void greet(std::string name, std::string word = "Merhaba") {
+//.
+    std::cout << word << ' ' << name << '\n';
+}
+int main() {
+    greet("Ada");
+    greet("Can", "Selam");
+}
+~~~
+> Merhaba Ada
+> Selam Can
+i Parametre listesinde `std::string word = "Merhaba"`
+@duzelt Varsayılan yanlış yerde olduğu için derlenmiyor. Parametre sırasını koruyarak düzelt: `price` zorunlu, `quantity` varsayılan 1 olsun.
+~~~
+//? varsayılan sonda olmalı
+//- int cost(int price = 1, int quantity) {
+int cost(int price, int quantity = 1) {
+//.
+    return price * quantity;
+}
+int main() {
+    std::cout << cost(30) << ' ' << cost(30, 2);
+}
+~~~
+> 30 60
+i Varsayılanı olan parametrenin sağında zorunlu parametre olamaz.
+# 6.5
+= "Aç" dersin: kapıyı aç, kutuyu aç, televizyonu aç. Kelime aynı, nasıl yapılacağını nesne belirler. **Overloading** aynı fonksiyon adını farklı parametrelerle yazmaktır.
+= Derleyici çağrıdaki argümanlara bakar ve en uygun sürümü **derleme sırasında** seçer. Tam uyan varsa onu alır.
+= Dönüş tipi seçimde kullanılmaz. Çünkü `convert(3);` yazıp sonucu hiç kullanmazsan hangi sürümü istediğin anlaşılmaz.
+~ Bir dükkânda "iade" gişesi: fişin varsa bir işlem, yoksa başka işlem yapılır. Gişenin adı aynı, getirdiğin belge farklı.
+: void display(int value) | int gelirse bu sürüm.
+: void display(double value) | double gelirse bu sürüm.
+: display(7); | 7 bir int: ilk sürüm.
+: display(7.5) | 7.5 double: ikinci sürüm.
+h Hangi çiftte parantezin içi birebir aynı?
++ Sayıya göre de seçilebilir. Kare için bir kenar, dikdörtgen için iki kenar veriyoruz; ad aynı kalıyor.
+~~~run
+int area(int side) { return side * side; }
+int area(int width, int height) { return width * height; }
+int main() {
+    std::cout << area(4) << ' ' << area(4, 6);
+}
+~~~
+> 16 24
+@soru Bu kod ne yazdırır?
+~~~
+void f(int) { std::cout << "int"; }
+void f(char) { std::cout << "char"; }
+int main() { f('x'); }
+~~~
+% char
+! `'x'` bir char'dır; tam eşleşme kazanır.
+@kod `int` sürümü hazır. `std::string` alan ve metni köşeli parantez içinde yazdıran ikinci `show`'u ekle.
+~~~
+void show(int n) { std::cout << n << ' '; }
+//? string sürümü
+void show(std::string s) { std::cout << '[' << s << "] "; }
+//.
+int main() {
+    show(5);
+    show(std::string{"oop"});
+}
+~~~
+> 5 [oop]
+i Ad aynı, parametre tipi `std::string`.
+@kod İki ve üç sayının en büyüğünü bulan iki `largest` yaz. Üçlü sürüm ikili sürümü çağırsın.
+~~~
+//? iki overload
+int largest(int a, int b) { return a > b ? a : b; }
+int largest(int a, int b, int c) { return largest(largest(a, b), c); }
+//.
+int main() {
+    std::cout << largest(3, 9) << ' ' << largest(4, 12, 7);
+}
+~~~
+> 9 12
+i Önce ilk ikisinin büyüğünü bul, sonra onu üçüncüyle karşılaştır.
+# 6.6
+= Fotokopi yerine **defterin kendisini** uzatırsan arkadaşın üstüne yazdığında senin defterin değişir. `int&` parametre bunu yapar: **pass-by-reference**. Parametre yeni bir kutu değil, senin kutunun ikinci adıdır.
+= Bunun ikinci yararı hızdır. Bir milyon elemanlı vector'ün fotokopisini çekmek zaman alır; defteri göstermek almaz.
+= "Hızlı olsun ama değiştirmesin" istiyorsan `const` eklersin: `const std::vector<int>&`. Defteri gösterirsin, ama kalem vermezsin.
+~ Google Docs bağlantısı: `&` düzenleme yetkisi, `const &` yalnızca görüntüleme yetkisidir. Dosyayı e-postayla göndermek ise kopya vermektir.
+: void addOne(int& number) | `&` sayesinde `number`, verilen değişkenin ikinci adı olur.
+: ++number | Asıl değişken artar.
+: addOne(value) | Çağrı aynı görünür; farkı parametre yaratır.
+: std::cout | 6.
+h Kopya istemiyorsun ve değiştirmek de istemiyorsun. İki işaretin ikisi de gerekir.
++ 6.3'teki `addOne` ile tek farkın `&` olduğuna dikkat et. Şimdi iki değişkeni gerçekten yer değiştiren bir fonksiyon yazabiliriz; kopyalarla bu olmazdı.
+~~~run
+void swapValues(int& a, int& b) {
+    int temp{a};
+    a = b;
+    b = temp;
+}
+int main() {
+    int x{1}, y{2};
+    swapValues(x, y);
+    std::cout << x << ' ' << y;
+}
+~~~
+> 2 1
+@soru Bu kod ne yazdırır?
+~~~
+void triple(int& n) { n = n * 3; }
+int main() {
+    int a{4};
+    triple(a);
+    std::cout << a;
+}
+~~~
+% 12
+! `n`, `a`'nın kendisidir.
+@duzelt Puan artmıyor. Tek bir karakter ekleyerek düzelt.
+~~~
+//? reference parametre
+//- void addBonus(int score) {
+void addBonus(int& score) {
+//.
+    score += 10;
+}
+int main() {
+    int score{50};
+    addBonus(score);
+    std::cout << score;
+}
+~~~
+> 60
+i Kopya değil, asıl değişken gitmeli.
+@kod Vector'ü kopyalamadan ve değiştirmeden ortalamasını bulan `average` fonksiyonunu yaz.
+~~~
+//? const reference alan fonksiyon
+double average(const std::vector<int>& v) {
+    double sum{0};
+    for (int x : v) { sum += x; }
+    return sum / v.size();
+}
+//.
+int main() {
+    std::vector<int> grades{70, 80, 95};
+    std::cout << average(grades);
+}
+~~~
+r const\s+(std::)?vector\s*<\s*int\s*>\s*&
+> 81.6667
+i Parametre: `const std::vector<int>& v`. Toplamı `double` tut.
+# 6.7
+= Bir array'i fonksiyona verdiğinde array gitmez; yalnızca **nerede başladığı** gider. Fonksiyon kaç eleman olduğunu bilemez. Bu yüzden boyutu ayrı bir bilgi olarak vermen gerekir.
+= Vector ise kendi boyutunu içinde taşır. `values.size()` diye sorabilirsin. Bu yüzden vector kullanan fonksiyonlar hem kısa hem güvenlidir.
+~ Birine "raf şu köşeden başlıyor" dersen kaç kitap olduğunu bilemez. Kutunun üstünde "24 kitap" yazıyorsa sormasına gerek kalmaz.
+: int sumRaw(const int values[], int size) | Array ve boyutu ayrı ayrı gelir.
+: for (int i{0}; i < size | Fonksiyon verilen boyuta güvenir.
+: int sum(const std::vector<int>& values) | Vector tek başına yeter.
+: for (int value : values) | Kaç eleman olduğunu vector bilir.
+: int data[] | Üç elemanlı array.
+: std::vector<int> v | Aynı değerler, vector olarak.
+: sumRaw(data, 3) | Boyutu elle yazdık. Yanlış yazarsak kimse uyarmaz.
+h Fonksiyon gerçek uzunluğu biliyor mu? 5 dersen kaç kutuya bakar?
++ Array'in fonksiyon içinde değiştirilebildiğine dikkat et. Kopya gitmediği için asıl elemanlar değişir. Bunun nedenini 7.9'da pointer'larla göreceksin.
+~~~run
+void doubleAll(int values[], int size) {
+    for (int i{0}; i < size; ++i) { values[i] *= 2; }
+}
+int main() {
+    int data[]{1, 2, 3};
+    doubleAll(data, 3);
+    std::cout << data[0] << data[1] << data[2];
+}
+~~~
+> 246
+@soru Fonksiyona verilen built-in array ile birlikte hangi bilgiyi ayrıca vermek gerekir? (tek kelime, Türkçe)
+% boyut
+! Fonksiyon yalnızca başlangıcı bilir.
+@kod Vector'deki en küçük değeri veren `minimum` fonksiyonunu yaz.
+~~~
+//? minimum fonksiyonu
+int minimum(const std::vector<int>& v) {
+    int smallest{v.at(0)};
+    for (int x : v) {
+        if (x < smallest) { smallest = x; }
+    }
+    return smallest;
+}
+//.
+int main() {
+    std::cout << minimum({8, 3, 5});
+}
+~~~
+> 3
+i İlk elemanı en küçük say, sonra diğerleriyle karşılaştır.
+@duzelt Fonksiyon array'in dışını okuyor. Doğru boyutu ver.
+~~~
+int sumRaw(const int values[], int size) {
+    int total{0};
+    for (int i{0}; i < size; ++i) { total += values[i]; }
+    return total;
+}
+int main() {
+    int data[]{5, 5, 5, 5};
+//? boyut
+//-     std::cout << sumRaw(data, 6);
+    std::cout << sumRaw(data, 4);
+//.
+}
+~~~
+r sumRaw\(\s*data\s*,\s*4\s*\)
+> 20
+i `data` içinde kaç eleman var?
+# 6.8
+= 6.2'de gövdeyi header'a yazmamıştık, çünkü header iki dosyaya eklenirse aynı gövde iki kez tanımlanmış olurdu. `inline` buna izin verir: "aynı tanım birden çok yerde görünebilir, hepsi aynı fonksiyondur."
+= Adına rağmen `inline` bir hız düğmesi değildir. Hızlandırma kararını derleyici kendisi verir.
+= `auto` ise "tipi sen bul" demektir. Derleyici `return` satırındaki ifadeye bakıp dönüş tipini çıkarır.
+~ `auto` kargo etiketinde "içindekine göre doldurun" yazmak gibidir. Rahattır, ama etiketi okuyan kişi içinde ne olduğunu hemen göremez.
+: inline int square | Header'a yazılabilecek küçük bir fonksiyon.
+: return value * value | Sıradan gövde.
+: auto multiply | Dönüş tipi yazılmadı.
+: return a * b | double × double: dönüş tipi double.
+: std::cout | 9 ve 10.
+h Kelimenin adına aldanma. Header'daki bir tanım birkaç dosyaya girince ne olurdu?
++ `auto` ile tip çıkarımında dikkat: iki int bölünürse sonuç int'tir ve dönüş tipi de int olur.
+~~~run
+auto half(int n) { return n / 2; }
+auto halfExact(int n) { return n / 2.0; }
+int main() {
+    std::cout << half(5) << ' ' << halfExact(5);
+}
+~~~
+> 2 2.5
+@soru `auto f(int a) { return a + 0.5; }` fonksiyonunun dönüş tipi nedir?
+% double
+! int + double işleminin sonucu double'dır.
+@kod Bir sayının çift olup olmadığını söyleyen `inline` `isEven` fonksiyonunu yaz.
+~~~
+//? inline fonksiyon
+inline bool isEven(int n) {
+    return n % 2 == 0;
+}
+//.
+int main() {
+    std::cout << std::boolalpha << isEven(4) << ' ' << isEven(7);
+}
+~~~
+r inline
+> true false
+i `inline bool isEven(int n) { ... }`
+@duzelt `auto` iki farklı tip gördüğü için derlenmiyor. Her iki yol da double döndürsün.
+~~~
+auto safeDivide(double a, double b) {
+//? iki return aynı tipi vermeli
+//-     if (b == 0) { return 0; }
+    if (b == 0) { return 0.0; }
+//.
+    return a / b;
+}
+int main() {
+    std::cout << safeDivide(9, 2) << ' ' << safeDivide(1, 0);
+}
+~~~
+> 4.5 0
+i `0` int, `0.0` double.
+# 6.9
+= Bir sıradasın ve kaçıncı olduğunu merak ediyorsun. Öndekine sorarsın, o da öndekine sorar... En öndeki "ben birinciyim" der. Cevap geriye doğru gelirken herkes bir ekler. İşte **recursion**: fonksiyon aynı sorunun küçüğünü kendisine sorar.
+= İki parça şarttır. **Base case**: artık sormadan cevap verebildiğin en küçük durum ("ben birinciyim"). **Recursive case**: sorunu biraz küçültüp yeniden sormak.
+= Her çağrının kendi `n` kopyası vardır (6.3'teki pass-by-value). Büyük çağrı, küçük olanın cevabını beklerken durur. Bu yüzden önce aşağı inilir, sonra sonuçlar yukarı doğru toplanır.
+~ İç içe Rus bebekleri: en küçüğe gelene kadar açarsın, sonra ters sırayla kapatırsın.
+: int factorial(int n) | n! hesaplayacak.
+: if (n <= 1) | En küçük durum mu?
+: return 1 | Evetse sormadan cevap ver. Bu satır olmasa hiç durmazdı.
+: return n * factorial(n - 1) | Değilse n'i sakla, n−1 için aynı soruyu sor, gelen cevabı n ile çarp.
+: std::cout | 4 × 3 × 2 × 1 = 24.
+h Kâğıda yaz: value 3 iken önce yazdırma mı, yeni çağrı mı geliyor? 0'da yazdırılıyor mu?
+h Büyük çağrı küçüğün cevabını bekliyor. İlk cevap verebilen hangisi?
++ Toplama ile bakalım: 1'den n'e kadar toplam, "n artı 1'den n−1'e kadar toplam"dır. Aşağıda inişi ve çıkışı yazdırıyoruz; önce hep iner, sonra hep çıkar.
+~~~run
+int sumTo(int n) {
+    std::cout << "in " << n << '\n';
+    if (n == 0) { return 0; }
+    int result{n + sumTo(n - 1)};
+    std::cout << "cik " << n << " = " << result << '\n';
+    return result;
+}
+int main() { sumTo(3); }
+~~~
+> in 3
+> in 2
+> in 1
+> in 0
+> cik 1 = 1
+> cik 2 = 3
+> cik 3 = 6
+@soru Bu kod ne yazdırır?
+~~~
+int f(int n) {
+    if (n == 0) { return 0; }
+    return 2 + f(n - 1);
+}
+int main() { std::cout << f(4); }
+~~~
+% 8
+! Dört kez 2 eklenir, base case 0 verir.
+@kod `power(base, exp)` fonksiyonunu recursion ile yaz. Base case: üs 0 ise 1.
+~~~
+//? recursive power
+int power(int base, int exp) {
+    if (exp == 0) { return 1; }
+    return base * power(base, exp - 1);
+}
+//.
+int main() {
+    std::cout << power(2, 10);
+}
+~~~
+r power\([^)]*-\s*1
+> 1024
+i 2^10 = 2 × 2^9. Üs her çağrıda bir azalır.
+@duzelt Bu recursion hiç durmuyor. 3 2 1 yazıp bitmeli.
+~~~
+void countdown(int n) {
+//? base case ekle
+    if (n == 0) { return; }
+//.
+    std::cout << n << ' ';
+    countdown(n - 1);
+}
+int main() { countdown(3); }
+~~~
+r if
+> 3 2 1
+i En küçük durumda hiçbir şey yapmadan dön.

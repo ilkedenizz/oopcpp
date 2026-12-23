@@ -1,0 +1,987 @@
+# 12.1
+= "Aç" dediğinde kapıyı, kitabı ve televizyonu farklı şekillerde açarsın. Kelime tek, yapılan iş nesneye göre değişir. **Polymorphism** budur: tek ad, çok biçim.
+= Aslında ikisini de gördün. 6.5'te aynı adlı `print` fonksiyonlarından birini **derleyici** seçiyordu. 11.6'da `a.speak()` için seçimi çalışırken **gerçek nesne** yapıyordu. Bu ünitede ikisine ad veriyoruz: compile-time (static) ve run-time (dynamic).
+= Bir çağrının hangisi olduğunu anlamak için sor: "Hangi fonksiyonun çalışacağını kodu çalıştırmadan söyleyebilir miyim?" Söyleyebiliyorsan static'tir.
+~ Static: tiyatro bileti; koltuğun baştan yazılıdır. Dynamic: "boş bulduğun yere otur"; nereye oturacağın salona girince belli olur.
+: print(42);  print(3.14); | Tipler kodda yazılı: derleyici şimdiden seçti.
+: Animal& a = dog;  a.speak(); | a hangi hayvanı gösteriyorsa onun sürümü.
+h Üç seçenekte hangi fonksiyonun çalışacağı kodda belli. Hangisinde belli değil?
++ İki türü yan yana görelim. Dynamic olanda hangi hayvanın konuşacağını kullanıcı girişi belirliyor; derleyici bunu bilemez.
+~~~run <2
+class Animal { public: virtual ~Animal() = default; virtual void speak() const = 0; };
+class Dog : public Animal { public: void speak() const override { std::cout << "Hav"; } };
+class Cat : public Animal { public: void speak() const override { std::cout << "Miyav"; } };
+void print(int)    { std::cout << "int "; }
+void print(double) { std::cout << "double "; }
+int main() {
+    print(1);
+    print(1.0);
+    int choice{};
+    std::cin >> choice;         // girdi: 2
+    Dog d;
+    Cat c;
+    Animal& a = (choice == 1) ? static_cast<Animal&>(d) : static_cast<Animal&>(c);
+    a.speak();
+}
+~~~
+> int double Miyav
+@soru Virtual fonksiyonla yapılan polymorphism compile-time mı, run-time mı?
+% run-time
+! Seçim çalışırken nesneye bakılarak yapılır.
+@kod Static polymorphism: `twice` fonksiyonunu hem `int` (iki katı) hem `std::string` (iki kez yan yana) için yaz.
+~~~
+//? iki overload
+int twice(int x) { return x * 2; }
+std::string twice(const std::string& s) { return s + s; }
+//.
+int main() {
+    std::cout << twice(21) << ' ' << twice(std::string{"la"});
+}
+~~~
+> 42 lala
+i Aynı ad, iki farklı parametre tipi (6.5).
+@kod Dynamic polymorphism: `Greeter` base'inden `Turkish` (`merhaba `) ve `English` (`hello `) türet.
+~~~
+class Greeter { public: virtual ~Greeter() = default; virtual void greet() const = 0; };
+//? Turkish ve English
+class Turkish : public Greeter { public: void greet() const override { std::cout << "merhaba "; } };
+class English : public Greeter { public: void greet() const override { std::cout << "hello "; } };
+//.
+int main() {
+    Turkish t;
+    English e;
+    std::vector<Greeter*> all{&t, &e, &t};
+    for (const Greeter* g : all) { g->greet(); }
+}
+~~~
+r override
+> merhaba hello merhaba
+i İkisi de `void greet() const override`.
+# 12.2
+= `void feed(const Animal& a)` bir Animal ister. Ona Dog verebilirsin, çünkü her köpek bir hayvandır ve hayvanın yapabildiği her şeyi yapar. Bu kabul edilebilirliğe **subtyping** denir.
+= Yön önemlidir. Köpekten hayvana gitmek (yukarı) her zaman güvenlidir ve kendiliğinden olur. Hayvandan köpeğe gitmek (aşağı) güvenli değildir; belki o bir kedidir. Derleyici bunu kendiliğinden yapmaz.
+= Bir de tuzak var: `Animal a = dog;` derlenir ama köpeği kabul etmez, onun Animal parçasını **kopyalar**. 12.13'te ayrıntılı göreceğiz.
+~ "Bir meyve getir" dersem elma getirebilirsin. "Bir elma getir" dersem elindeki "bir meyve" yetmeyebilir; belki armuttur.
+: virtual void speak() const { std::cout << "...\n"; } | Animal'ın sözü.
+: void speak() const override | Dog sözü kendi tarzında tutuyor.
+: void feed(const Animal& a) | Hayvan bekliyor.
+: a.speak() | Virtual ve reference: gerçek nesne.
+: feed(d) | Dog verildi, dönüşüm kendiliğinden oldu.
+h "Her Animal bir Dog'dur" cümlesi doğru mu?
++ Yukarı dönüşümü pointer ile, bir vector içinde kullanalım. Vector "hayvan adresi" ister; köpek ve kedinin adresleri de uyar.
+~~~run
+class Animal { public: virtual ~Animal() = default; virtual int legs() const { return 4; } };
+class Dog : public Animal { };
+class Bird : public Animal { public: int legs() const override { return 2; } };
+int main() {
+    Dog d;
+    Bird b;
+    std::vector<const Animal*> farm{&d, &b, &b};
+    int total{0};
+    for (const Animal* a : farm) { total += a->legs(); }
+    std::cout << total;
+}
+~~~
+> 8
+@soru `Shape& s = circle;` yukarı mı, aşağı mı bir dönüşümdür? (Circle, Shape'ten türer)
+% yukarı
+! Derived'dan base'e; otomatik ve güvenlidir.
+@kod `printArea(const Shape&)` fonksiyonunu bir kez yaz; hem `Square` hem `Circle` ile çalışsın.
+~~~
+class Shape { public: virtual ~Shape() = default; virtual int area() const = 0; };
+class Square : public Shape { public: int area() const override { return 9; } };
+class Circle : public Shape { public: int area() const override { return 3; } };
+//? printArea
+void printArea(const Shape& s) { std::cout << "alan " << s.area() << ' '; }
+//.
+int main() {
+    printArea(Square{});
+    printArea(Circle{});
+}
+~~~
+> alan 9 alan 3
+i Parametre base tipinde bir const reference olmalı.
+@duzelt Fonksiyon her hayvanı kabul etmeli, ama yalnızca `Dog` alıyor. Parametreyi genelleştir.
+~~~
+class Animal { public: virtual ~Animal() = default; virtual void speak() const = 0; };
+class Dog : public Animal { public: void speak() const override { std::cout << "Hav "; } };
+class Cat : public Animal { public: void speak() const override { std::cout << "Miyav "; } };
+//? parametreyi genelleştir
+//- void wake(const Dog& a) { a.speak(); }
+void wake(const Animal& a) { a.speak(); }
+//.
+int main() {
+    wake(Dog{});
+    wake(Cat{});
+}
+~~~
+> Hav Miyav
+i İkisinin ortak base'i nedir?
+# 12.3
+= Derleyici Penguin'in Bird yerine kullanılmasına izin verir. Ama izin yetmez; **doğru davranması** da gerekir. Bird "uçarım" sözü verdiyse, uçan kuş bekleyen kod penguenle bozulur.
+= **Liskov Substitution Principle** bunu söyler: base ile çalışan kod, derived ile de sürprizsiz çalışmalı. Yani miras almak yalnızca kodu değil, **verilen sözleri** de devralmaktır.
+= Penguen'in hatası yoktur; hata, "bütün kuşlar uçar" sözünü base'e koymaktır. Sözü yalnızca tutabilenlere ver: `FlyingBird`.
+~ "Şoför" ilanına ehliyeti olan ama araba kullanmayı reddeden biri başvurursa kâğıt üstünde uygundur, işe yaramaz.
+: Bird       + eat() | Herkesin tutabileceği söz.
+: FlyingBird  + fly() | Uçma sözü yalnızca burada.
+: Penguin     + swim() | Kuş, ama uçma sözü vermiyor.
+h `fly()` çağıran kod ne bekliyordu, ne aldı?
++ Düzeltilmiş hiyerarşiyi çalıştıralım. `launch(Penguin{})` yazarsan artık derlenmez; yanlış kullanım daha çalışmadan yakalanır.
+~~~run
+class Bird { public: virtual ~Bird() = default; void eat() const { std::cout << "yer "; } };
+class FlyingBird : public Bird { public: virtual void fly() const = 0; };
+class Sparrow : public FlyingBird { public: void fly() const override { std::cout << "ucar "; } };
+class Penguin : public Bird { public: void swim() const { std::cout << "yuzer "; } };
+void feed(const Bird& b) { b.eat(); }
+void launch(const FlyingBird& b) { b.fly(); }
+int main() {
+    Sparrow s;
+    Penguin p;
+    feed(s);
+    feed(p);
+    launch(s);
+    p.swim();
+}
+~~~
+> yer yer ucar yuzer
+@soru LSP'ye göre derived, base'in verdiği sözleri tutmak zorunda mıdır? (evet / hayır)
+% evet
+! Yerine koyma ancak o zaman doğru çalışır.
+@duzelt `ReadOnlyFile`, `File`'ın `write` sözünü tutamıyor. `write`'ı yalnızca tutabilenlere ver: `File` (`read`) → `WritableFile` (`write`).
+~~~
+//? hiyerarşiyi düzelt
+//- class File {
+//- public:
+//-     virtual ~File() = default;
+//-     virtual void read() const { std::cout << "oku "; }
+//-     virtual void write() { std::cout << "yaz "; }
+//- };
+//- class ReadOnlyFile : public File { public: void write() override { std::cout << "desteklenmiyor "; } };
+//- class TextFile : public File { };
+//- void save(File& f) { f.write(); }
+class File {
+public:
+    virtual ~File() = default;
+    virtual void read() const { std::cout << "oku "; }
+};
+class WritableFile : public File { public: virtual void write() { std::cout << "yaz "; } };
+class ReadOnlyFile : public File { };
+class TextFile : public WritableFile { };
+void save(WritableFile& f) { f.write(); }
+//.
+int main() {
+    ReadOnlyFile r;
+    TextFile t;
+    r.read();
+    t.read();
+    save(t);
+}
+~~~
+r (class|struct)\s+WritableFile
+> oku oku yaz
+i `save` artık `WritableFile&` istemeli; `ReadOnlyFile` ise doğrudan `File`'dan türemeli.
+@kod Base'in sözü: "`next()` her çağrıda en az 1 artar." Bu sözü tutan `DoubleCounter` yaz: ikişer artsın.
+~~~
+class Counter {
+public:
+    virtual ~Counter() = default;
+    virtual void next() { ++n_; }
+    int value() const { return n_; }
+protected:
+    int n_{0};
+};
+//? DoubleCounter
+class DoubleCounter : public Counter { public: void next() override { n_ += 2; } };
+//.
+bool keepsPromise(Counter& c) {
+    int before{c.value()};
+    c.next();
+    return c.value() >= before + 1;
+}
+int main() {
+    Counter a;
+    DoubleCounter b;
+    std::cout << keepsPromise(a) << keepsPromise(b) << ' ' << b.value();
+}
+~~~
+> 11 2
+i `keepsPromise` sözün testidir; her derived ondan geçmeli.
+# 12.4
+= `Animal* p = &d;` satırında iki tip gizlidir. Birincisi kâğıtta yazan: `p` "Animal gösterir". Buna **static type** denir; kod yazıldığında bellidir, hiç değişmez. İkincisi gerçekte orada duran nesnenin tipi: Dog. Buna **dynamic type** denir; p başka nesneyi gösterince değişir.
+= Derleyicinin elinde yalnızca kâğıt vardır. "Bu çağrı yazılabilir mi?" sorusuna ona bakarak karar verir. "Hangi sürüm çalışacak?" sorusunun cevabı ise virtual fonksiyonda gerçek nesnededir.
+= İki soruyu ayır: **izin** static tipten, **seçim** dynamic tipten.
+~ Zarfın üstünde "fatura" yazar (static). İçinden doğum günü kartı çıkabilir (dynamic). Postacı yalnızca üstüne bakar.
+: class Animal { public: virtual | Base; speak virtual.
+: class Dog : public Animal | Birinci tür.
+: class Cat : public Animal | İkinci tür.
+: Animal* p = &d | *p'nin static tipi Animal, dynamic tipi Dog.
+: p->speak() | Woof!
+: p = &c | Yazılı tip aynı; gerçek nesne artık Cat.
+: p->speak() | Aynı satır, farklı sonuç: Meow!
+h Biri senin yazdığın tip, öteki gösterilen nesnenin tipi.
+h Derleyici `a`'nın yazılı tipinde `bark` adını bulabiliyor mu?
++ Aynı döngü satırı her turda farklı davranıyor: static tip sabit, dynamic tip her turda değişiyor.
+~~~run
+class Shape { public: virtual ~Shape() = default; virtual char mark() const { return '?'; } };
+class Star : public Shape { public: char mark() const override { return '*'; } };
+class Plus : public Shape { public: char mark() const override { return '+'; } };
+int main() {
+    Shape plain;
+    Star s;
+    Plus p;
+    const Shape* list[]{&s, &p, &plain, &s};
+    for (const Shape* x : list) { std::cout << x->mark(); }
+}
+~~~
+> *+?*
+@soru `Shape& s = circle;` için `s`'nin dynamic tipi nedir? (`circle`, `Circle` tipinde)
+% Circle
+! Static tip Shape, gerçek nesne Circle.
+@kod `p`'nin dynamic tipini değiştir: önce `d`'yi, sonra `c`'yi göstersin; her seferinde `speak()` çağır.
+~~~
+class Animal { public: virtual ~Animal() = default; virtual void speak() const = 0; };
+class Dog : public Animal { public: void speak() const override { std::cout << "Hav "; } };
+class Cat : public Animal { public: void speak() const override { std::cout << "Miyav "; } };
+int main() {
+    Dog d;
+    Cat c;
+//? tek pointer, iki nesne
+    const Animal* p{&d};
+    p->speak();
+    p = &c;
+    p->speak();
+//.
+}
+~~~
+r Animal\s*\*
+> Hav Miyav
+i `const Animal* p{&d};` sonra `p = &c;`
+@duzelt `a.fetch()` derlenmiyor: static tip `Animal`'da `fetch` yok. `play` fonksiyonunun parametresini, izin veren tipe çevir.
+~~~
+class Animal { public: virtual ~Animal() = default; };
+class Dog : public Animal { public: void fetch() const { std::cout << "topu getirdi"; } };
+//? izin veren static tip
+//- void play(const Animal& a) { a.fetch(); }
+void play(const Dog& a) { a.fetch(); }
+//.
+int main() { play(Dog{}); }
+~~~
+> topu getirdi
+i `fetch` yalnızca hangi class'ta tanımlı?
+# 12.5
+= Bir çağrıyı bir fonksiyon gövdesine bağlamaya **binding** denir. Derlerken bağlanıyorsa static, çalışırken bağlanıyorsa dynamic.
+= Dynamic binding için iki koşul **birlikte** gerekir: fonksiyon `virtual` olacak ve çağrı reference ya da pointer üzerinden yapılacak. Biri eksikse yazılan tip belirler.
+= Her çağrıda şu iki soruyu sor. 1) Bu fonksiyon base'de virtual mi? 2) Bir `&` ya da `*` üzerinden mi çağırıyorum? İki evet: gerçek nesne. Bir hayır: yazılan tip.
+~ Kasada iki imza gerekir. Biri eksikse kapı açılmaz.
+: void info() const { std::cout << "Animal::info\n"; } | virtual değil.
+: virtual void speak() const | virtual.
+: void info() const { std::cout << "Dog::info\n"; } | Base'dekini gizler (11.5).
+: void speak() const override | Base'dekini değiştirir (11.6).
+: Animal& ref = d | Yazılan tip Animal, nesne Dog.
+: ref.info() | Koşul 1 yok: Animal::info.
+: ref.speak() | İki koşul da var: Dog::speak.
+h `f` için ilk soruyu sor: virtual mi? Sonra `g` için.
+h İkinci koşula bak: `a` bir reference mı, ayrı bir nesne mi?
++ Aynı virtual fonksiyonu dört yoldan çağıralım. Yalnızca reference ve pointer'da gerçek nesne konuşur; kopyada (`copy`) Animal vardır.
+~~~run
+class Animal { public: virtual ~Animal() = default; virtual void speak() const { std::cout << "A "; } };
+class Dog : public Animal { public: void speak() const override { std::cout << "D "; } };
+int main() {
+    Dog d;
+    Animal& ref = d;
+    Animal* ptr = &d;
+    Animal copy = d;
+    d.speak();
+    ref.speak();
+    ptr->speak();
+    copy.speak();
+}
+~~~
+> D D D A
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: virtual ~A() = default; void x() const { std::cout << 1; } virtual void y() const { std::cout << 2; } };
+class B : public A { public: void x() const { std::cout << 3; } void y() const override { std::cout << 4; } };
+int main() { B b; A* p = &b; p->x(); p->y(); b.x(); }
+~~~
+% 143
+! `p->x()` static (1), `p->y()` dynamic (4), `b.x()` yazılan tip B (3).
+@duzelt Beklenen `Kare`, ama `Sekil` yazıyor. Base'de tek kelime eksik.
+~~~
+class Shape {
+public:
+    virtual ~Shape() = default;
+//? birinci koşul
+//-     std::string name() const { return "Sekil"; }
+    virtual std::string name() const { return "Sekil"; }
+//.
+};
+class Square : public Shape { public: std::string name() const { return "Kare"; } };
+int main() {
+    Square q;
+    const Shape& s = q;
+    std::cout << s.name();
+}
+~~~
+r virtual\s+(std::)?string\s+name
+> Kare
+i Çağrı reference üzerinden. Öteki koşul ne?
+@duzelt Fonksiyon virtual, ama yine de `Sekil` yazıyor. Bu kez öteki koşul eksik.
+~~~
+class Shape { public: virtual ~Shape() = default; virtual std::string name() const { return "Sekil"; } };
+class Square : public Shape { public: std::string name() const override { return "Kare"; } };
+//? ikinci koşul
+//- void show(Shape s) { std::cout << s.name(); }
+void show(const Shape& s) { std::cout << s.name(); }
+//.
+int main() { show(Square{}); }
+~~~
+> Kare
+i Parametre kopya alıyor. Tek bir işaret eksik.
+# 12.6
+= "Çalışırken doğru sürümü bul" sözünü bilgisayar nasıl tutar? Çoğu derleyici basit bir numara kullanır. Virtual fonksiyonu olan her **class** için bir tablo hazırlanır: "speak dersen şu gövdeye git." Buna **vtable** denir.
+= Her **nesnenin** içine de gizli bir pointer konur: kendi class'ının tablosunu gösterir. Buna **vptr** denir. Çağrı üç adımdır: nesnedeki oku izle, tabloda satırı bul, oradaki fonksiyonu çağır.
+= Böylece çağıran kod nesnenin tipini bilmez; yalnızca oku izler. Bu, yaygın bir tekniktir; C++ standardı davranışı şart koşar, bu yöntemi değil.
+~ Otelde her odada "resepsiyon" tuşu vardır. Tuş (vptr) o otelin santraline (vtable) bağlıdır. Hangi otelde olduğunu bilmeden aynı tuşa basarsın, doğru kişi açar.
+: Dog nesnesi  [vptr] | Nesnedeki ok Dog'un tablosuna gider: Dog::speak.
+: Cat nesnesi  [vptr] | Aynı düzen, başka tablo: Cat::speak.
+h Bin köpek nesnesi olsa fonksiyonlar da bin kez mi listelenir, yoksa bir liste yeter mi?
++ Gizli pointer'ın izini görebiliriz: verisi aynı olan iki class'tan virtual fonksiyonu olan daha büyüktür. (Tam boyut derleyiciye bağlıdır; biz yalnızca karşılaştırıyoruz.)
+~~~run
+class Plain { public: void f() const {} int x{0}; };
+class Smart { public: virtual ~Smart() = default; virtual void f() const {} int x{0}; };
+int main() {
+    std::cout << (sizeof(Smart) > sizeof(Plain)) << ' ' << (sizeof(Plain) == sizeof(int));
+}
+~~~
+> 1 1
+@soru 3 `Dog` ve 2 `Cat` nesnesi varsa yaygın yöntemde toplam kaç vtable gerekir? (yalnızca Dog ve Cat için)
+% 2
+! Tablo class başınadır; nesnelerde 5 vptr vardır.
+@kod Tabloyu elle düşünelim: `speak` ve `move` virtual. `Fish` yalnızca `move`'u değiştirsin (`yuzer `). `speak` satırı base'inkini göstermeye devam edecek.
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "... "; }
+    virtual void move() const { std::cout << "yurur "; }
+};
+//? Fish: yalnızca move
+class Fish : public Animal { public: void move() const override { std::cout << "yuzer "; } };
+//.
+int main() {
+    Fish f;
+    const Animal& a = f;
+    a.speak();
+    a.move();
+}
+~~~
+> ... yuzer
+i Değiştirmediğin fonksiyon için tablo base sürümünü gösterir.
+@kod Aynı fikri kendin kur: `Kind` numarasına göre bir tablodan (array) ses bul. `sounds` array'ini doldur ve `say` içinde kullan.
+~~~
+//? tablo ve arama
+const std::string sounds[]{"Hav", "Miyav"};
+void say(int kind) { std::cout << sounds[kind] << ' '; }
+//.
+int main() {
+    say(0);
+    say(1);
+    say(0);
+}
+~~~
+> Hav Miyav Hav
+i Tablo bir array, `kind` ise satır numarası. vptr'nin yaptığı işin küçük bir benzeri.
+# 12.7
+= Birden çok `print` varken `print('A')` yazdın, ama `char` alan sürüm yok. Derleyici vazgeçmez, sırayla dener. Önce **tam eşleşme**. Yoksa **promotion**: küçük tipi doğal büyüğüne çıkarmak (`char`→`int`, `float`→`double`). Yoksa **standart dönüşüm** (`int`→`double` gibi). En son **kullanıcı tanımlı dönüşüm** (metinden `std::string` kurmak gibi).
+= İlk bulduğu basamakta tek aday varsa onu seçer. Aynı basamakta iki aday varsa karar veremez ve hata verir.
+~ Kapıya uymayan anahtarla uğraşmak gibi: önce tam uyanı, sonra hafif iteleyerek, sonra adaptörle denersin. İki anahtar eşit derecede uyuyorsa birine sorman gerekir.
+: void print(int x) | Aday 1.
+: void print(double x) | Aday 2.
+: void print(const std::string& s) | Aday 3.
+: print(42) | Tam eşleşme: int.
+: print('A') | Tam eşleşme yok; char promotion ile int olur: 65.
+: print(2.5f) | float promotion ile double olur.
+: print("hello") | Metin sabitinden std::string kurulur.
+h Basamakları say: promotion mı önce gelir, dönüşüm mü?
++ Aday listesi değişince seçim de değişir. `char` alan sürüm eklenince artık tam eşleşme kazanıyor.
+~~~run
+void show(int)  { std::cout << "int "; }
+void show(char) { std::cout << "char "; }
+int main() {
+    show('A');          // tam eşleşme
+    show('A' + 1);      // char + int = int
+    show(true);         // bool -> int promotion
+}
+~~~
+> char int int
+@soru Yalnızca `f(double)` ve `f(const std::string&)` varken `f(3)` hangisini çağırır? Parametre tipini yaz.
+% double
+! int→double standart dönüşümdür; 3'ten string kurulmaz.
+@duzelt `half(5)` belirsiz: `long` ve `double` adayları eşit derecede uzak. Çağrıda tipi açık yazarak `double` sürümü seçtir; sonuç 2.5 olsun.
+~~~
+long half(long x) { return x / 2; }
+double half(double x) { return x / 2; }
+int main() {
+//? hangi sürüm?
+//-     std::cout << half(5);
+    std::cout << half(5.0);
+//.
+}
+~~~
+> 2.5
+i `5.0` ya da `static_cast<double>(5)`.
+@kod `describe` için iki overload yaz: `int` gelirse `sayi:5`, `char` gelirse `harf:A` biçiminde yazdırsın.
+~~~
+//? iki overload
+void describe(int x) { std::cout << "sayi:" << x << ' '; }
+void describe(char c) { std::cout << "harf:" << c << ' '; }
+//.
+int main() {
+    describe(5);
+    describe('A');
+}
+~~~
+> sayi:5 harf:A
+i `char` sürümü olmasaydı `'A'` için 65 görürdün.
+# 12.8
+= `3 + 4` yazabiliyoruz da neden `v1 + v2` yazamayalım? C++ kendi class'ların için operatörlere anlam vermene izin verir. Sırrı şu cümlededir: **operatör, özel adlı bir fonksiyondur.** `o1 + o2` yazdığında derleyici `o1.operator+(o2)` çağırır.
+= Demek ki soldaki nesne `this`, sağdaki parametredir. Geri kalan her şeyi biliyorsun: toplama yeni bir nesne döndürür, soldakini değiştirmez. `++` nesneyi değiştirir ve `*this` döndürür (9.8).
+= `++x` ile `x++` aynı adı taşıdığı için ayırt etmek gerekir. Postfix'e kullanılmayan bir `int` parametresi konur; yalnızca işarettir. Postfix **eski** hâli döndürmek zorunda olduğu için önce kopya alır (4.2'deki kural).
+~ "Karıştır" düğmesi: mikserde de, çimento makinesinde de aynı düğme vardır; makineye göre anlamı değişir ama herkes ne beklediğini bilir. Operatöre beklenmedik anlam verme.
+: Vect(int a, int b) | İki bileşenli kurulum.
+: Vect operator+(const Vect& r) | o1 + o2. r sağdaki.
+: Vect temp | Sonuç için yeni nesne; o1 değişmeyecek.
+: temp.x = x + r.x | Soldakinin x'i ile sağdakinin x'i.
+: return temp | Yeni nesne geri verilir.
+: bool operator==(const Vect& r) | Karşılaştırma true/false verir.
+: Vect& operator++() | ++o1: değiştir ve kendini ver.
+: Vect operator++(int) | o1++: eskisini sakla, değiştir, eskisini ver.
+: Vect o1(1, 2), o2(3, 4), o3 | Üç vektör.
+: o3 = o1 + o2 | Önce operator+, sonra atama: 4/6.
+: Vect old = o1++ | old eski hâl: 1/2.
+: o1.print() | o1 arttı: 2/3.
+h Normal toplamada `a + b + c` hangi taraftan başlar?
+h İki fonksiyonun adı aynı. Derleyici onları neyle ayırabilir?
++ Gerçekçi bir örnek: para. `+` ve `==` günlük anlamında. Son satır, operatörün gerçekten bir fonksiyon olduğunu kanıtlıyor.
+~~~run
+class Money {
+public:
+    Money(int kurus) : k_{kurus} {}
+    Money operator+(const Money& other) const { return Money{k_ + other.k_}; }
+    bool operator==(const Money& other) const { return k_ == other.k_; }
+    int value() const { return k_; }
+private:
+    int k_;
+};
+int main() {
+    Money a{150}, b{50};
+    std::cout << (a + b).value() << ' ' << (a == b) << ' ' << a.operator+(b).value();
+}
+~~~
+> 200 0 200
+@soru `a == b` ifadesinin fonksiyon çağrısı olarak yazılışı nedir?
+% a.operator==(b)
+! Soldaki nesne üzerinde, sağdaki argümanla.
+@kod `Point` için `operator-` yaz: karşılıklı bileşenleri çıkarıp yeni bir `Point` döndürsün.
+~~~
+class Point {
+public:
+    Point(int x, int y) : x_{x}, y_{y} {}
+//? operator-
+    Point operator-(const Point& r) const { return Point{x_ - r.x_, y_ - r.y_}; }
+//.
+    void show() const { std::cout << x_ << ',' << y_ << ' '; }
+private:
+    int x_, y_;
+};
+int main() {
+    Point a{5, 9}, b{2, 3};
+    (a - b).show();
+    a.show();
+}
+~~~
+r operator\s*-
+> 3,6 5,9
+i `Point operator-(const Point& r) const`; `a` değişmemeli.
+@kod `Counter`'a prefix ve postfix `++` ekle.
+~~~
+class Counter {
+public:
+    int value() const { return n_; }
+//? ++c ve c++
+    Counter& operator++() { ++n_; return *this; }
+    Counter operator++(int) {
+        Counter old{*this};
+        ++n_;
+        return old;
+    }
+//.
+private:
+    int n_{0};
+};
+int main() {
+    Counter c;
+    std::cout << (++c).value() << (c++).value() << c.value();
+}
+~~~
+r operator\s*\+\+\s*\(\s*\)
+r operator\s*\+\+\s*\(\s*int
+> 112
+i Prefix `Counter&` ve `*this`; postfix eski hâlin kopyası.
+@duzelt `operator+` soldaki nesneyi bozuyor. Beklenen: `7 3`.
+~~~
+class Num {
+public:
+    Num(int v) : v_{v} {}
+//? a değişmesin
+//-     Num operator+(const Num& r) {
+//-         v_ += r.v_;
+//-         return *this;
+//-     }
+    Num operator+(const Num& r) const { return Num{v_ + r.v_}; }
+//.
+    int get() const { return v_; }
+private:
+    int v_;
+};
+int main() {
+    Num a{3}, b{4};
+    Num c{a + b};
+    std::cout << c.get() << ' ' << a.get();
+}
+~~~
+> 7 3
+i Yeni bir nesne kurup onu döndür. Fonksiyona `const` yazarsan derleyici de korur.
+# 12.9
+= `maxOf` fonksiyonunu int, double ve string için üç kez yazdığını düşün. Gövdeler harfi harfine aynı; değişen yalnızca tip. O hâlde **tipi de parametre yapalım**: `template <typename T>`.
+= Template bir fonksiyon değil, **fonksiyon kalıbıdır**. `maxOf(3, 7)` yazınca derleyici T yerine int koyup gerçek bir fonksiyon üretir. Kullanmadığın tip için hiçbir şey üretilmez.
+= T'yi argümanlardan kendisi bulur. İki argüman farklı şey söylerse (`3` int, `7.5` double) karar veremez; sen yazarsın: `maxOf<double>(3, 7.5)`.
+~ Kurabiye kalıbı aynı, hamur farklı: kakaolu da sade de aynı şekilde çıkar.
+: template <typename T> | "T diye bir tip var, sonra belli olacak."
+: T maxOf(T a, T b) | İki T alır, bir T verir.
+: return (a > b) ? a : b | T'nin `>` işlemini bilmesi gerekir.
+: maxOf(3, 7) | T = int.
+: maxOf(2.5, 1.5) | T = double.
+: maxOf(std::string("apple") | T = std::string; alfabetik karşılaştırma.
+: maxOf<double>(3, 7.5) | T'yi biz söyledik; 3 dönüşür.
+h Kullanılacak tipler ne zaman belli oluyor: kod derlenirken mi, çalışırken mi?
++ Vector ile çalışan bir template yazalım: elemanın tipi ne olursa olsun son elemanı verir.
+~~~run
+template <typename T>
+T lastOf(const std::vector<T>& v) {
+    return v.at(v.size() - 1);
+}
+int main() {
+    std::cout << lastOf(std::vector<int>{1, 2, 3}) << ' '
+              << lastOf(std::vector<std::string>{"a", "son"});
+}
+~~~
+> 3 son
+@soru `maxOf(2, 9)` çağrısında T hangi tip olur?
+% int
+! İki argüman da int.
+@kod İki değişkeni yer değiştiren `mySwap` template'ini yaz.
+~~~
+//? template ve reference parametreler
+template <typename T>
+void mySwap(T& a, T& b) {
+    T temp{a};
+    a = b;
+    b = temp;
+}
+//.
+int main() {
+    int x{1}, y{2};
+    std::string s{"sol"}, t{"sag"};
+    mySwap(x, y);
+    mySwap(s, t);
+    std::cout << x << y << ' ' << s << ' ' << t;
+}
+~~~
+r template
+r T\s*&
+> 21 sag sol
+i Asıl değişkenleri değiştirmek için `T&` (6.6).
+@kod `countEqual(v, target)`: vector'de hedefe eşit eleman sayısını veren template.
+~~~
+//? countEqual
+template <typename T>
+int countEqual(const std::vector<T>& v, T target) {
+    int n{0};
+    for (const T& x : v) {
+        if (x == target) { ++n; }
+    }
+    return n;
+}
+//.
+int main() {
+    std::cout << countEqual(std::vector<int>{4, 4, 5}, 4) << ' '
+              << countEqual(std::vector<char>{'a', 'b'}, 'a');
+}
+~~~
+r template
+> 2 1
+i `const std::vector<T>&` ve `T target`.
+# 12.10
+= Aynı fikir class'lara da uygulanır. `Stack<int>` ve `Stack<char>` için iki class yazmazsın; bir kalıp yazarsın. Aslında ilk günden beri kullanıyorsun: `std::vector<int>`.
+= Fonksiyondan bir farkı var: tipi genellikle sen yazarsın, köşeli açılı parantezle. `Stack<int>` ve `Stack<char>` birbirinden tamamen ayrı iki tiptir.
+= Örnekteki **stack**, üst üste konan tabaklar gibidir: son konan ilk alınır. `topIndex` en üstteki tabağın sırasını tutar; -1 "boş" demektir.
+~ Kutu fabrikası: kalıp aynı, "ayakkabı kutusu" ve "pasta kutusu" farklı ürünlerdir.
+: template <class T> | `class` burada `typename` ile aynı anlamda.
+: T data[100] | Eleman tipi ne istersen.
+: int topIndex | En üsttekinin yeri.
+: Stack() : topIndex(-1) {} | Boş başlar.
+: void push(T value) | Önce indexi artır, sonra koy (4.2'deki prefix).
+: T pop() | En üsttekini ver, sonra indexi azalt (postfix).
+: bool empty() const | -1 ise boş.
+: Stack<int> s1 | T = int.
+: s1.push(10) | Altta 10.
+: s1.push(20) | Üstte 20.
+: std::cout << s1.pop() | Son giren çıktı: 20.
+: Stack<char> s2 | Aynı kalıp, başka tip.
+h Kâğıda tabakları çiz: 10, üstüne 20. 20'yi aldın. Üstte ne kaldı?
++ Daha küçük bir class template: herhangi iki değeri birlikte tutan `Pair`. İki tip parametresi olabilir.
+~~~run
+template <typename A, typename B>
+class Pair {
+public:
+    Pair(A a, B b) : first_{a}, second_{b} {}
+    void show() const { std::cout << first_ << '=' << second_ << ' '; }
+private:
+    A first_;
+    B second_;
+};
+int main() {
+    Pair<std::string, int> age{"Ada", 20};
+    Pair<char, double> grade{'A', 3.5};
+    age.show();
+    grade.show();
+}
+~~~
+> Ada=20 A=3.5
+@soru `Stack<int> s;` içine sırayla 1, 2, 3 push edildi. İki kez `pop()` yapıldı. İkinci `pop()` ne verdi?
+% 2
+! Önce 3, sonra 2 çıkar.
+@kod Tek değer tutan `Box<T>` yaz: constructor değeri alsın, `get()` versin.
+~~~
+//? Box template'i
+template <typename T>
+class Box {
+public:
+    Box(T v) : value_{v} {}
+    T get() const { return value_; }
+private:
+    T value_;
+};
+//.
+int main() {
+    Box<int> a{5};
+    Box<std::string> b{"oop"};
+    std::cout << a.get() << ' ' << b.get();
+}
+~~~
+r template
+> 5 oop
+i `template <typename T> class Box { ... T value_; };`
+@duzelt Boş stack'ten `pop()` sınır dışına çıkıyor. `pop()` boşsa `T{}` (sıfır değer) döndürsün.
+~~~
+template <typename T>
+class Stack {
+public:
+    void push(T v) { data_[++top_] = v; }
+    T pop() {
+//? önce boş mu diye bak
+//-         return data_[top_--];
+        if (empty()) { return T{}; }
+        return data_[top_--];
+//.
+    }
+    bool empty() const { return top_ == -1; }
+private:
+    T data_[10]{};
+    int top_{-1};
+};
+int main() {
+    Stack<int> s;
+    s.push(8);
+    std::cout << s.pop() << s.pop();
+}
+~~~
+r empty\s*\(\s*\)\s*\)|top_\s*(==\s*-1|<\s*0)
+> 80
+i `if (empty()) { return T{}; }`
+# 12.11
+= Overloading de template de "tek ad, çok tip" verir. Hangisini seçeceksin? Gövdelere bak. Kelimesi kelimesine aynıysa **template**: bir kez yaz. Tipe göre farklı iş yapılıyorsa **overloading**: her biri kendi gövdesi.
+= İkisi de derlerken karara bağlanır; hızlıdır ve hatayı erken gösterir. Ama bir sınırı var: tip kodda belli olmalı. "Kullanıcı hangi şekli seçerse" gibi bir durumda işe yaramaz; orada virtual gerekir.
+~ Aynı mektubu herkese yollayacaksan adı boş bırakılmış şablon (template). Herkese farklı şey yazacaksan ayrı mektuplar (overloading).
+: class Foo { public: void run() const {} } | Kendine özgü işi olan bir tip.
+: void foo(int i) | Sayı için: yazdır.
+: void foo(const Foo& f) | Foo için: çalıştır. Gövdeler farklı, bu yüzden overloading.
+h Gövdeler farklı mı, aynı mı?
++ İkisi birlikte de yaşayabilir. Genel kalıp çoğu tip için, özel overload yalnızca `bool` için. Derleyici tam uyan sıradan fonksiyonu tercih eder.
+~~~run
+template <typename T>
+void show(T x) { std::cout << x << ' '; }
+void show(bool b) { std::cout << (b ? "evet " : "hayir "); }
+int main() {
+    show(5);
+    show('x');
+    show(true);
+}
+~~~
+> 5 x evet
+@soru Her tip için aynı gövdeye sahip bir `minOf` yazacaksın: template mi, overloading mi?
+% template
+! Tekrar yazmayı önler.
+@duzelt Üç overload'ın gövdesi aynı. Tek bir template'e indir.
+~~~
+//? tek template
+//- int square(int x) { return x * x; }
+//- double square(double x) { return x * x; }
+//- long square(long x) { return x * x; }
+template <typename T>
+T square(T x) { return x * x; }
+//.
+int main() {
+    std::cout << square(4) << ' ' << square(1.5);
+}
+~~~
+r template
+> 16 2.25
+i `template <typename T> T square(T x)`
+@kod Farklı iş: `size` fonksiyonu `int` için basamak sayısını, `std::string` için karakter sayısını versin.
+~~~
+//? iki overload
+int size(int n) {
+    int digits{1};
+    while (n >= 10) {
+        n = n / 10;
+        ++digits;
+    }
+    return digits;
+}
+int size(const std::string& s) { return static_cast<int>(s.size()); }
+//.
+int main() {
+    std::cout << size(2023) << ' ' << size(std::string{"merhaba"});
+}
+~~~
+> 4 7
+i Basamak için 10'a bölerek say (4.3).
+# 12.12
+= Bütün parçalar bir araya geliyor. Bir vector'de farklı şekiller tutmak istiyorsun: `std::vector<Shape*>`. Döngü yalnızca "alanını söyle" diyor. Yarın üçgen eklersen döngüye **dokunmuyorsun**; yalnızca yeni bir class yazıyorsun.
+= Bu düşüncenin adı **open/closed**: genişlemeye açık, değişikliğe kapalı. Çalışan koda dokunmadıkça onu bozma riskin de olmaz.
+= Örnekte Checkout kredi kartını bilmez. Yalnızca "ödeme yapabilen bir şey" ister. Ödemenin nasıl yapıldığı, verilen nesnenin işidir.
+~ Priz standardı: yeni çıkan alet evin duvarını değiştirmeden çalışır.
+: class PaymentMethod | Söz: ödeme yapabilirim.
+: virtual bool pay(double amount) = 0 | Nasıl yapıldığı türeyende.
+: class CreditCard : public PaymentMethod | Bir ödeme yolu.
+: bool pay(double amount) override | Sözün tutulması.
+: class Checkout | Kasa.
+: void complete(PaymentMethod& method, double total) | Hangi yöntem olduğunu sormaz.
+: if (method.pay(total)) | Dynamic binding: gelen nesnenin sürümü.
+: CreditCard card | Yöntem dışarıda seçilir.
+: checkout.complete(card, 250) | İki satır çıktı.
+h Çalışan bir class'a dokunmadan yeni davranış eklemenin yolu nedir?
++ Aynı listede farklı şekiller. Dikkat: `total` fonksiyonunda hiçbir şekil adı geçmiyor.
+~~~run
+class Shape { public: virtual ~Shape() = default; virtual int area() const = 0; };
+class Square : public Shape {
+public:
+    Square(int s) : s_{s} {}
+    int area() const override { return s_ * s_; }
+private: int s_;
+};
+class Rect : public Shape {
+public:
+    Rect(int w, int h) : w_{w}, h_{h} {}
+    int area() const override { return w_ * h_; }
+private: int w_, h_;
+};
+int total(const std::vector<const Shape*>& all) {
+    int sum{0};
+    for (const Shape* s : all) { sum += s->area(); }
+    return sum;
+}
+int main() {
+    Square a{3};
+    Rect b{2, 5};
+    std::cout << total({&a, &b, &a});
+}
+~~~
+> 28
+@soru Yeni ödeme türü eklenince `Checkout`'ta kaç satır değişir?
+% 0
+! Yalnızca yeni bir class yazılır.
+@kod `Checkout`'a dokunmadan `Cash` ödeme türünü ekle: `pay` çıktısı `nakit 40 ` olsun ve true döndürsün.
+~~~
+class PaymentMethod { public: virtual ~PaymentMethod() = default; virtual bool pay(int amount) = 0; };
+class Checkout {
+public:
+    void complete(PaymentMethod& m, int total) {
+        if (m.pay(total)) { std::cout << "tamam"; }
+    }
+};
+//? Cash class'ı
+class Cash : public PaymentMethod {
+public:
+    bool pay(int amount) override {
+        std::cout << "nakit " << amount << ' ';
+        return true;
+    }
+};
+//.
+int main() {
+    Cash c;
+    Checkout{}.complete(c, 40);
+}
+~~~
+> nakit 40 tamam
+i `class Cash : public PaymentMethod` ve `bool pay(int amount) override`.
+@duzelt Her yeni hayvanda uzayan `if` zincirini kaldır: `Animal` base'i ve virtual `sound()` kullan.
+~~~
+//? if zinciri yerine polymorphism
+//- class Animal { public: std::string kind; };
+//- void speak(const Animal& a) {
+//-     if (a.kind == "dog") { std::cout << "Hav "; }
+//-     else if (a.kind == "cat") { std::cout << "Miyav "; }
+//- }
+class Animal { public: virtual ~Animal() = default; virtual std::string sound() const = 0; };
+class Dog : public Animal { public: std::string sound() const override { return "Hav "; } };
+class Cat : public Animal { public: std::string sound() const override { return "Miyav "; } };
+void speak(const Animal& a) { std::cout << a.sound(); }
+//.
+int main() {
+    speak(Dog{});
+    speak(Cat{});
+}
+~~~
+r virtual
+> Hav Miyav
+i Üç class ve tek satırlık bir `speak`.
+# 12.13
+= 12.2'de bir tuzaktan söz etmiştik. `void byValue(Animal a)` fonksiyonuna köpek verirsen ne olur? `a` bir Animal kutusudur ve içine yalnızca Animal parçası sığar. Köpeğe özgü her şey kesilir. Buna **object slicing** denir.
+= Sinsi tarafı: derlenir, çalışır, uyarı vermez. Yalnızca "Hav" yerine "..." görürsün. 12.5'teki ikinci koşul (reference veya pointer) eksiktir.
+= Çözüm tek karakterdir: `const Animal& a`. Kural: polymorphic bir nesneyi asla değerle geçirme.
+~ Üç boyutlu heykelin fotokopisini çekmek: çıkan kâğıt heykelin yerini tutmaz.
+: virtual void speak() const { std::cout << "...\n"; } | Base sürümü.
+: void speak() const override { std::cout << "Woof!\n"; } | Dog sürümü.
+: void byValue(Animal a) | Yeni bir Animal kurulur; Dog parçası kopyalanmaz.
+: void byReference(const Animal& a) | Kopya yok; gerçek köpek.
+: byValue(d) | "..."
+: byReference(d) | Woof!
+h Önce `show('c')`: 12.7'deki basamaklar. Sonra iki parametreye bak: hangisinde `&` var?
+h Derleyici uyarmıyorsa hatayı nereden anlarsın?
++ Slicing vector'de de olur: `std::vector<Animal>` köpekleri değil, onların Animal parçalarını saklar. Pointer saklayınca sorun kalkar.
+~~~run
+class Animal { public: virtual ~Animal() = default; virtual char c() const { return '.'; } };
+class Dog : public Animal { public: char c() const override { return 'D'; } };
+int main() {
+    Dog d;
+    std::vector<Animal> values;
+    values.push_back(d);                 // kesildi
+    std::vector<const Animal*> pointers{&d};
+    std::cout << values[0].c() << ' ' << pointers[0]->c();
+}
+~~~
+> . D
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: virtual ~A() = default; virtual int v() const { return 1; } };
+class B : public A { public: int v() const override { return 5; } };
+int main() { B b; A x = b; A& y = b; std::cout << x.v() + y.v(); }
+~~~
+% 6
+! x dilimlenmiş bir A (1), y gerçek nesne (5).
+@duzelt Maaşlar yanlış çıkıyor: yönetici de 100 görünüyor. Tek karakterle düzelt.
+~~~
+class Employee { public: virtual ~Employee() = default; virtual int pay() const { return 100; } };
+class Boss : public Employee { public: int pay() const override { return 900; } };
+//? slicing'i önle
+//- void print(Employee e) { std::cout << e.pay() << ' '; }
+void print(const Employee& e) { std::cout << e.pay() << ' '; }
+//.
+int main() {
+    print(Employee{});
+    print(Boss{});
+}
+~~~
+> 100 900
+i Geçici nesne de verilebildiği için `const ...&` kullan.
+@duzelt Vector nesneleri kesiyor. Adresleri sakla ve döngüyü ona göre düzelt.
+~~~
+class Shape { public: virtual ~Shape() = default; virtual char id() const { return '?'; } };
+class Star : public Shape { public: char id() const override { return '*'; } };
+class Plus : public Shape { public: char id() const override { return '+'; } };
+int main() {
+    Star s;
+    Plus p;
+//? pointer sakla
+//-     std::vector<Shape> all{s, p};
+//-     for (const Shape& x : all) { std::cout << x.id(); }
+    std::vector<const Shape*> all{&s, &p};
+    for (const Shape* x : all) { std::cout << x->id(); }
+//.
+}
+~~~
+r Shape\s*\*
+> *+
+i `std::vector<const Shape*> all{&s, &p};` ve `x->id()`.
+# 12.14
+= İki kelime sürekli karıştırılır. **Overloading**: aynı ad, farklı parametre; seçen derleyici. **Overriding**: aynı imza, base ve derived; seçen gerçek nesne. "Load" yük eklemek, "ride" üstüne binmek diye hatırlayabilirsin.
+= Yeni bir problemde hangi aracı seçeceksin? Sırayla sor. Tip ancak çalışırken mi belli? Evetse **virtual**. Belliyse, gövdeler aynı mı? Aynıysa **template**, farklıysa **overloading**.
+~ Overloading: lokantada aynı adlı üç porsiyon; siparişe göre garson seçer. Overriding: aynı tarif defterinin torun tarafından yeniden yazılmış sayfası.
+: Karar anı | Derlerken mi, çalışırken mi?
+: Kim seçer | Yazılan tip mi, gerçek nesne mi?
+: Araçlar | Static'te overload ve template; dynamic'te virtual ve & ya da *.
+: Inheritance | Yalnızca dynamic için şart.
+: Hız | Dynamic'te küçük bir tablo araması (12.6).
+h Kullanıcının ne seçeceği derlerken belli mi?
++ Üç aracın üçü de tek programda. Her çağrının yanındaki soruyu kendine sor: kim seçti?
+~~~run
+class Shape { public: virtual ~Shape() = default; virtual std::string name() const = 0; };
+class Circle : public Shape { public: std::string name() const override { return "daire"; } };
+void print(int x) { std::cout << "int" << x << ' '; }                       // overloading
+void print(const Shape& s) { std::cout << s.name() << ' '; }                // + overriding
+template <typename T> T bigger(T a, T b) { return a > b ? a : b; }          // template
+int main() {
+    print(7);
+    print(Circle{});
+    std::cout << bigger('a', 'z');
+}
+~~~
+> int7 daire z
+@soru Base'deki virtual fonksiyonu aynı imzayla yeniden yazmaya ne denir? (İngilizce)
+% overriding
+! Overloading'de parametreler farklıdır.
+@kod Doğru aracı seç: `area` iki biçimde çağrılacak. `area(int kenar)` kare, `area(int en, int boy)` dikdörtgen.
+~~~
+//? uygun aracı kullan
+int area(int side) { return side * side; }
+int area(int w, int h) { return w * h; }
+//.
+int main() { std::cout << area(4) << ' ' << area(2, 7); }
+~~~
+> 16 14
+i Tipler kodda belli, gövdeler farklı: overloading.
+@kod Doğru aracı seç: kullanıcı 1 girerse `Add`, 2 girerse `Mul` işlemi. `Operation` base'i, virtual `run(int,int)` kullan. (Girdi: `2 6 7`)
+~~~ <2 6 7
+//? Operation, Add, Mul
+class Operation { public: virtual ~Operation() = default; virtual int run(int a, int b) const = 0; };
+class Add : public Operation { public: int run(int a, int b) const override { return a + b; } };
+class Mul : public Operation { public: int run(int a, int b) const override { return a * b; } };
+//.
+int main() {
+    int choice{}, a{}, b{};
+    std::cin >> choice >> a >> b;
+    Add add;
+    Mul mul;
+    const Operation* op{&add};
+    if (choice == 2) { op = &mul; }
+    std::cout << op->run(a, b);
+}
+~~~
+r virtual
+> 42
+i Seçim çalışırken yapılıyor: virtual ve base pointer.

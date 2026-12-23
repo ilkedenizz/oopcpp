@@ -1,0 +1,1221 @@
+# 11.1
+= İki class yazdın: `Dog` ve `Cat`. İkisinde de ad, yaş, yemek, uyku var. Kopyala yapıştır yaptın. Bir hata bulduğunda iki yerde düzeltmen gerekir; yarın on hayvan olursa on yerde.
+= **Inheritance** ortak kısmı bir kez yazıp "ben onun bir türüyüm" demektir. Dog, Animal'da yazılan her şeyi hazır alır ve yalnızca kendine özgü olanı ekler.
+= Tehlikesi de buradadır: kod azaltmak için her yerde kullanılmaz. Önce 10.6'daki soruyu sor: "Her köpek bir hayvandır" doğru bir cümle mi?
+~ Trafik kuralları bütün araçlar için bir kez yazılır; kamyon için yalnızca ek kurallar yazılır. Kimse kamyon için bütün kuralları baştan yazmaz.
+: class Dog : public Animal { } | "Dog bir Animal'dır." İki nokta burada "miras alır" demek.
+: class Car { Engine engine_; } | "Araba bir motor değildir, motoru vardır": üye.
+h "Her X bir Y'dir" cümlesini dört çift için de kur. Hangisi kulağa doğru geliyor?
++ Kazancı görelim: ortak kod bir kez yazılı, iki class da kullanıyor. Animal'daki satırı değiştirirsen ikisi birden değişir.
+~~~run
+class Animal {
+public:
+    std::string name;
+    void eat() const { std::cout << name << " yiyor\n"; }
+};
+class Dog : public Animal { };
+class Cat : public Animal { };
+int main() {
+    Dog d;
+    d.name = "Karabas";
+    Cat c;
+    c.name = "Pamuk";
+    d.eat();
+    c.eat();
+}
+~~~
+> Karabas yiyor
+> Pamuk yiyor
+@soru "Öğretmen – Kişi" ile "Okul – Sınıf (oda)" çiftlerinden hangisi inheritance'a uygundur? İlk kelimesini yaz.
+% Öğretmen
+! Her öğretmen bir kişidir. Okul bir oda değildir; odaları vardır.
+@kod `Vehicle` ortak kısmı taşıyor. Boş gövdeli `Bus` class'ını ondan türet; `main` çalışsın.
+~~~
+class Vehicle {
+public:
+    int speed{0};
+    void go(int s) { speed = s; }
+};
+//? Bus class'ı
+class Bus : public Vehicle { };
+//.
+int main() {
+    Bus b;
+    b.go(50);
+    std::cout << b.speed;
+}
+~~~
+r :\s*public\s+Vehicle
+> 50
+i `class Bus : public Vehicle { };`
+@duzelt `Student` ve `Teacher` aynı kodu tekrarlıyor. Ortak kısmı `Person`'a taşı ve ikisini de ondan türet.
+~~~
+//? tekrarı kaldır
+//- class Student {
+//- public:
+//-     std::string name;
+//-     void hello() const { std::cout << "Ben " << name << ' '; }
+//- };
+//- class Teacher {
+//- public:
+//-     std::string name;
+//-     void hello() const { std::cout << "Ben " << name << ' '; }
+//- };
+class Person {
+public:
+    std::string name;
+    void hello() const { std::cout << "Ben " << name << ' '; }
+};
+class Student : public Person { };
+class Teacher : public Person { };
+//.
+int main() {
+    Student s;
+    s.name = "Ada";
+    Teacher t;
+    t.name = "Kaya";
+    s.hello();
+    t.hello();
+}
+~~~
+r (class|struct)\s+Person
+r :\s*public\s+Person
+> Ben Ada Ben Kaya
+i Üç class: biri dolu (`Person`), ikisi boş gövdeli.
+# 11.2
+= Genel olana **base class**, ondan türeyene **derived class** denir. Bir Dog nesnesi kurduğunda ortaya tek nesne çıkar; ama içinde eksiksiz bir Animal parçası vardır. Matruşka gibi değil, "alt katı Animal, üst katı Dog olan ev" gibi düşün.
+= Bilgi tek yönlü akar. Dog, Animal'ı bilir; Animal, kimlerin ondan türediğini bilmez. Bu yüzden Animal nesnesine `bark()` diyemezsin.
+= Base'in private üyeleri de nesnenin içindedir, yer kaplar. Ama derived onlara doğrudan dokunamaz; 8.4'teki kapı hâlâ kapalıdır.
+~ Çocuk aile yadigârı saati miras almıştır; saat evdedir. Ama kasanın şifresini yalnızca büyükanne biliyorsa saati görmek için ondan istemen gerekir.
+: class Animal | Base: önce tanımlanmış olmalı.
+: void eat() const | Ortak iş.
+: void sleep() const | Ortak iş.
+: class Dog : public Animal | Dog, Animal'dan türer.
+: void bark() const | Yalnızca Dog'da var.
+: Dog rex | Tek nesne: Animal parçası ve Dog parçası.
+: rex.eat() | Animal'dan gelen fonksiyon, rex üzerinde çalışır.
+: rex.sleep() | O da.
+: rex.bark() | Dog'un kendi işi.
+h "Nesnenin içinde var olmak" ile "ona erişebilmek" aynı şey mi?
++ Private verinin gerçekten içeride olduğunu, base'in public fonksiyonuyla kanıtlayalım. Boyut da büyüyor.
+~~~run
+class Animal {
+public:
+    void grow() { ++age_; }
+    int age() const { return age_; }
+private:
+    int age_{0};
+};
+class Dog : public Animal {
+public:
+    int tricks{0};
+};
+int main() {
+    Dog rex;
+    rex.grow();
+    rex.grow();
+    rex.tricks = 5;
+    std::cout << rex.age() << ' ' << rex.tricks << ' ' << (sizeof(Dog) > sizeof(Animal));
+}
+~~~
+> 2 5 1
+@soru `class Bird : public Animal` satırında base class hangisidir?
+% Animal
+! İki noktadan sonra yazılan base'dir.
+@kod `Animal`'dan türeyen `Bird` yaz; kendi işi `fly()` olsun ve `Ucuyor` yazdırsın.
+~~~
+class Animal {
+public:
+    void eat() const { std::cout << "Yiyor "; }
+};
+//? Bird class'ı
+class Bird : public Animal {
+public:
+    void fly() const { std::cout << "Ucuyor"; }
+};
+//.
+int main() {
+    Bird b;
+    b.eat();
+    b.fly();
+}
+~~~
+> Yiyor Ucuyor
+i `eat()` fonksiyonunu tekrar yazma; miras geliyor.
+@kod `Account`'tan türeyen `SavingsAccount`'a `addInterest(int percent)` ekle. Bakiye private; base'in public işlemlerini kullan.
+~~~
+class Account {
+public:
+    void deposit(int x) { balance_ += x; }
+    int balance() const { return balance_; }
+private:
+    int balance_{0};
+};
+//? SavingsAccount class'ı
+class SavingsAccount : public Account {
+public:
+    void addInterest(int percent) { deposit(balance() * percent / 100); }
+};
+//.
+int main() {
+    SavingsAccount s;
+    s.deposit(200);
+    s.addInterest(10);
+    std::cout << s.balance();
+}
+~~~
+> 220
+i `balance_`'a dokunamazsın, ama `balance()` ve `deposit()` elinde.
+# 11.3
+= Elinde iki kapı vardı: herkese açık `public`, yalnızca class'a açık `private`. Miras gelince üçüncüsü anlam kazanır: **`protected`**, "ailem kullanabilir, yabancılar kullanamaz".
+= Bir de iki noktadan sonra yazılan kelime vardır: `: public Animal`. Bu, üyenin değil **mirasın** türüdür. `public` yazarsan base'in public işlemleri derived'da da public kalır ve "Dog bir Animal'dır" herkes için geçerlidir.
+= Yazmayı unutursan `class` için private sayılır. Derlenir, ama dışarıdaki kimse Dog'u Animal gibi kullanamaz.
+~ Evin salonuna misafir girer (public), mutfağa aile (protected), günlüğüne yalnızca sen bakarsın (private).
+: std::string getName() const | Herkese açık okuma.
+: int age_ = 3 | Aileye açık.
+: std::string name_ = "Rex" | Yalnızca Animal'ın.
+: class Dog : public Animal | Public miras: is-a.
+: getName() << " is " << age_ | Ad public işlemle, yaş doğrudan okunur.
+: // name_ = "Max" | private'a derived bile giremez.
+: Dog d | Nesne.
+: d.describe() | Rex is 3 years old.
+: // d.age_ = 5 | main aileden değil.
+h İki noktadan sonra kelime eksik. `class` için varsayılan hangisiydi?
++ Üç kapıyı üç konumdan deneyelim. Yorumlu satırları açarsan derleyici durdurur.
+~~~run
+class Base {
+public:    int a{1};
+protected: int b{2};
+private:   int c{3};
+public:    int readC() const { return c; }
+};
+class Derived : public Base {
+public:
+    int sum() const {
+        return a + b + readC();      // c doğrudan yazılamaz
+    }
+};
+int main() {
+    Derived d;
+    std::cout << d.a << ' ' << d.sum();
+    // std::cout << d.b;             // derlenmez
+}
+~~~
+> 1 6
+@soru Derived class'ın erişebildiği, dışarının erişemediği bölüm hangi kelimeyle açılır?
+% protected
+! Aile içi erişim.
+@duzelt Bu kod derlenmiyor: miras türü unutulmuş, bu yüzden `main` `eat()`'e ulaşamıyor. Tek kelime ekle.
+~~~
+class Animal {
+public:
+    void eat() const { std::cout << "Yiyor"; }
+};
+//? miras türünü yaz
+//- class Dog : Animal { };
+class Dog : public Animal { };
+//.
+int main() {
+    Dog d;
+    d.eat();
+}
+~~~
+> Yiyor
+i `: public Animal`
+@kod `Employee` maaşı `protected` tutsun (3000). `Manager` türesin; `raise(int)` maaşa eklesin. `salary()` herkese açık okusun.
+~~~
+//? Employee ve Manager
+class Employee {
+public:
+    int salary() const { return salary_; }
+protected:
+    int salary_{3000};
+};
+class Manager : public Employee {
+public:
+    void raise(int x) { salary_ += x; }
+};
+//.
+int main() {
+    Manager m;
+    m.raise(500);
+    std::cout << m.salary();
+}
+~~~
+r protected
+> 3500
+i `Manager`, `salary_`'ye doğrudan dokunabilir çünkü `protected`.
+# 11.4
+= Ev önce temelden yapılır, sonra kat çıkılır; yıkarken önce kat iner. Derived nesnede de aynıdır: önce Animal parçası, sonra Dog parçası kurulur. Yıkım tersidir. 9.7'deki "son kurulan ilk yıkılır" kuralının devamı.
+= Peki Animal'ın constructor'ı bir ad istiyorsa onu kim verir? Dog verir, hem de initializer list'in başında: `: Animal(name), breed_(breed)`. Gövdede yapamazsın, çünkü gövdeye gelindiğinde temel çoktan atılmış olmalıdır.
+= Yazmazsan derleyici Animal'ın argümansız constructor'ını arar; yoksa derlenmez.
+~ Pasta: önce taban, sonra krema. Sökerken önce krema kalkar.
+: Animal(const std::string& name) | Base ad istiyor, argümansız hâli yok.
+: ~Animal() | Base'in vedası.
+: class Dog : public Animal | Türeyen.
+: Dog(const std::string& name, const std::string& breed) | Dog iki bilgi alır.
+: Animal(name), breed_(breed) | Adı temele verir, cinsi kendi üyesine.
+: ~Dog() | Dog'un vedası.
+: Dog d("Rex", "Labrador") | Animal(Rex), Dog(Labrador); sonra ~Dog, ~Animal.
+h Hangisi temel, hangisi üst kat? Yıkım sırası kurulumun nesiydi?
++ Üyeler de işin içindeyse sıra: base, üyeler, gövde. Yıkım tam tersi. Üç parçayı da konuşturalım.
+~~~run
+class Base   { public: Base() { std::cout << "+base "; }   ~Base() { std::cout << "-base "; } };
+class Member { public: Member() { std::cout << "+uye "; }  ~Member() { std::cout << "-uye "; } };
+class Derived : public Base {
+public:
+    Derived() { std::cout << "+govde "; }
+    ~Derived() { std::cout << "-govde "; }
+private:
+    Member m_;
+};
+int main() { Derived d; }
+~~~
+> +base +uye +govde -govde -uye -base
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: A() { std::cout << 1; } ~A() { std::cout << 2; } };
+class B : public A { public: B() { std::cout << 3; } ~B() { std::cout << 4; } };
+int main() { B b; }
+~~~
+% 1342
+! Kurulum base'den derived'a (1, 3), yıkım tersine (4, 2).
+@duzelt `Student` derlenmiyor, çünkü `Person`'a adını veren yok. Düzelt.
+~~~
+class Person {
+public:
+    Person(std::string name) : name_{name} {}
+    std::string name() const { return name_; }
+private:
+    std::string name_;
+};
+class Student : public Person {
+public:
+//? base'i kur
+//-     Student(std::string name, int id) : id_{id} {}
+    Student(std::string name, int id) : Person{name}, id_{id} {}
+//.
+    int id() const { return id_; }
+private:
+    int id_;
+};
+int main() {
+    Student s{"Ada", 7};
+    std::cout << s.name() << ' ' << s.id();
+}
+~~~
+> Ada 7
+i Initializer list'in ilk işi: `Person{name}`.
+@kod `Shape(std::string color)` var. Ondan türeyen `Square(std::string color, int side)` yaz; `describe()` çıktısı `kirmizi 16` olsun (renk ve alan).
+~~~
+class Shape {
+public:
+    Shape(std::string color) : color_{color} {}
+    std::string color() const { return color_; }
+private:
+    std::string color_;
+};
+//? Square class'ı
+class Square : public Shape {
+public:
+    Square(std::string color, int side) : Shape{color}, side_{side} {}
+    void describe() const { std::cout << color() << ' ' << side_ * side_; }
+private:
+    int side_;
+};
+//.
+int main() {
+    Square s{"kirmizi", 4};
+    s.describe();
+}
+~~~
+> kirmizi 16
+i Rengi base'e ver, kenarı kendi üyene; okurken `color()`.
+# 11.5
+= Dog, Animal'daki `speak()`'i aynı adla yeniden yazabilir. Dog nesnesinden çağırınca Dog'unki çalışır; Animal'ınki gölgede kalır. 2.3'teki shadowing gibi buna **hiding** denir.
+= Şimdi garip kısım. Aynı köpeğe Animal gözlüğüyle bakarsan (`Animal& ref = d;`) `ref.speak()` Animal sürümünü çalıştırır. Köpek hâlâ köpek! Ama `virtual` yoksa derleyici nesneye değil, **yazılan tipe** bakar.
+= Base'dekini tamamen silmek değil de üstüne eklemek istersen `Animal::describe();` diye soyadıyla çağırırsın.
+~ Bir köpeği perdenin arkasına koyup "bu bir hayvan" dersen, görevli yalnızca "hayvan" yönergesini uygular: "...". Perdeyi açıp gerçekte kim olduğuna bakmaz.
+: void speak() const { std::cout << "...\n"; } | Base sürümü.
+: void speak() const { std::cout << "Woof!\n"; } | Derived sürümü, base'dekini gizler.
+: Dog d | Gerçek nesne köpek.
+: Animal& ref = d | Aynı köpeğe Animal adıyla bakıyoruz.
+: d.speak() | Tip Dog: Woof!
+: ref.speak() | Tip Animal ve virtual yok: "..."
+h Derleyici `ref`'in tipini nerede görüyor? O tipte hangi `speak` var?
++ Base sürümünü kullanıp üstüne ekleme. `Person::` yazmasaydık fonksiyon kendini çağırıp dururdu (6.9'daki base case'siz recursion).
+~~~run
+class Person {
+public:
+    void introduce() const { std::cout << "Ben bir insanim"; }
+};
+class Student : public Person {
+public:
+    void introduce() const {
+        Person::introduce();
+        std::cout << " ve ogrenciyim";
+    }
+};
+int main() { Student s; s.introduce(); }
+~~~
+> Ben bir insanim ve ogrenciyim
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: void f() const { std::cout << 'A'; } };
+class B : public A { public: void f() const { std::cout << 'B'; } };
+int main() { B b; A& r = b; b.f(); r.f(); }
+~~~
+% BA
+! virtual yok: her çağrıda yazılan tip belirler.
+@kod `Car::describe()` önce base'in `describe()`'ını çalıştırsın, sonra ` ve 4 kapili` eklesin.
+~~~
+class Vehicle {
+public:
+    void describe() const { std::cout << "Bir arac"; }
+};
+class Car : public Vehicle {
+public:
+//? describe
+    void describe() const {
+        Vehicle::describe();
+        std::cout << " ve 4 kapili";
+    }
+//.
+};
+int main() { Car c; c.describe(); }
+~~~
+r Vehicle::describe
+> Bir arac ve 4 kapili
+i Soyadıyla çağır: `Vehicle::describe();`
+@duzelt Bu fonksiyon kendini sonsuza kadar çağırıyor. Base sürümünü çağıracak şekilde düzelt.
+~~~
+class Base {
+public:
+    int cost() const { return 100; }
+};
+class Premium : public Base {
+public:
+    int cost() const {
+//? hangi cost?
+//-         return cost() + 50;
+        return Base::cost() + 50;
+//.
+    }
+};
+int main() { std::cout << Premium{}.cost(); }
+~~~
+> 150
+i Soyadı olmayan `cost()` en yakındakidir, yani kendisi.
+# 11.6
+= Önceki dersin sürprizini istediğimiz davranışa çevirelim: "perdeyi aç, gerçekte kim olduğuna bak." Bunun için base'deki fonksiyonun başına **`virtual`** yazarsın. Artık `Animal&` üzerinden çağırsan bile nesnenin kendi sürümü çalışır.
+= Kazancı büyüktür: `makeItSpeak(const Animal&)` bir kez yazılır, yarın eklenecek hayvanlarla da doğru çalışır.
+= Ama derleyici "aynı fonksiyon" derken titizdir: ad, parametreler ve sondaki `const` birebir aynı olmalıdır. Biri farklıysa yeni bir fonksiyon yazmış olursun ve kimse uyarmaz. **`override`** tam bunun içindir: "bunu değiştirdiğimden emin misin, denetle."
+= Alışkanlık: base'de `virtual`, derived'da `override`.
+~ "Herkes kendi dilinde selam versin" demek gibi. Tek komut verirsin; Türk "merhaba", İngiliz "hello" der. Komutu verenin kim kimdir bilmesi gerekmez.
+: virtual ~Animal() = default | Virtual destructor: Dog, Animal pointer'ıyla silinse bile doğru temizlenir. Ayrıntısı 11.7'de.
+: virtual void speak() const { std::cout << "...\n"; } | Seçimi gerçek nesne yapsın.
+: void speak() const override { std::cout << "Woof!\n"; } | İmza aynı; derleyici denetledi.
+: class Cat : public Animal | İkinci tür.
+: void speak() const override { std::cout << "Meow!\n"; } | Kendi sürümü.
+: void makeItSpeak(const Animal& a) | Tek fonksiyon; hangi hayvan geldiğini bilmiyor.
+: makeItSpeak(d) | Nesne Dog: Woof!
+: makeItSpeak(c) | Nesne Cat: Meow!
+h İki imzayı harf harf karşılaştır. Sonda eksik bir kelime var mı?
+h Kelimeyi yazınca derleyici neyi denetlemeye başlıyor?
++ 11.5'teki programın aynısı, tek farkla: `virtual`. Yan yana iki fonksiyonla farkı aynı çıktıda gör.
+~~~run
+class Animal {
+public:
+    virtual ~Animal() = default;
+    void plain() const { std::cout << "Animal "; }
+    virtual void smart() const { std::cout << "Animal "; }
+};
+class Dog : public Animal {
+public:
+    void plain() const { std::cout << "Dog "; }
+    void smart() const override { std::cout << "Dog "; }
+};
+int main() {
+    Dog d;
+    Animal& ref = d;
+    ref.plain();      // yazılan tip
+    ref.smart();      // gerçek nesne
+}
+~~~
+> Animal Dog
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: virtual ~A() = default; virtual int f() const { return 1; } };
+class B : public A { public: int f() const override { return 2; } };
+int g(const A& a) { return a.f() * 10; }
+int main() { std::cout << g(A{}) + g(B{}); }
+~~~
+% 30
+! g(A{}) 10, g(B{}) 20.
+@kod `Shape::area()` virtual. `Square` (kenar) ve `Rect` (en, boy) kendi alanlarını versin.
+~~~
+class Shape {
+public:
+    virtual ~Shape() = default;
+    virtual int area() const { return 0; }
+};
+//? Square ve Rect
+class Square : public Shape {
+public:
+    Square(int s) : s_{s} {}
+    int area() const override { return s_ * s_; }
+private:
+    int s_;
+};
+class Rect : public Shape {
+public:
+    Rect(int w, int h) : w_{w}, h_{h} {}
+    int area() const override { return w_ * h_; }
+private:
+    int w_, h_;
+};
+//.
+void print(const Shape& s) { std::cout << s.area() << ' '; }
+int main() {
+    print(Square{5});
+    print(Rect{2, 3});
+}
+~~~
+r override
+> 25 6
+i İkisinde de `int area() const override`.
+@duzelt Beklenen çıktı `Miyav`, ama `...` yazıyor. İmza uyuşmazlığını bul; `override` de ekle.
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual std::string sound() const { return "..."; }
+};
+class Cat : public Animal {
+public:
+//? imzayı düzelt
+//-     std::string sound() { return "Miyav"; }
+    std::string sound() const override { return "Miyav"; }
+//.
+};
+int main() {
+    Cat c;
+    const Animal& a = c;
+    std::cout << a.sound();
+}
+~~~
+r override
+> Miyav
+i Base'deki imzanın sonunda hangi kelime var?
+# 11.7
+= 11.6'da öğrendin: `virtual` yoksa derleyici yazılan tipe bakar. Destructor da bir fonksiyondur ve aynı kural onun için de geçerlidir!
+= `Animal* p = new Dog; delete p;` satırında yazılan tip Animal'dır. Destructor virtual değilse standart ne olacağını söylemez (undefined behavior); çoğu zaman yalnızca Animal'ın temizliği yapılır, Dog'un aldığı bellek sızar.
+= En kötüsü sessizdir: derlenir, çalışır, hata görünmez. Kural basit: base pointer üzerinden silinecek her class'a `virtual ~Base() = default;` yaz.
+~ Taşınan kiracının dosyasında yalnızca "kiracı" yazıyorsa görevli standart temizliği yapar. "Akvaryumu var, önce suyu boşalt" notunu ancak gerçek kişinin dosyasına bakan görür.
+: virtual ~Animal() | "Silerken gerçek nesneye bak."
+: Dog() { data_ = new int[100]; } | Dog ayrıca bellek alıyor.
+: ~Dog() override | Aldığını geri verir.
+: Animal* p = new Dog | Gözlük Animal, nesne Dog.
+: delete p | Virtual olduğu için önce ~Dog, sonra ~Animal.
+h Seçimi yazılan tip yaparsa hangi destructor bulunur, hangisi atlanır?
+h Yıkım sırası 11.4'teki sıranın aynısı.
++ Virtual destructor sayesinde bir vector dolusu farklı nesneyi tek döngüyle silebilirsin. `virtual` kelimesini silersen tanımsız davranış başlar; o hâlini çalıştırıp sonuca güvenme.
+~~~run
+class Item {
+public:
+    virtual ~Item() { std::cout << "item; "; }
+};
+class Sword : public Item { public: ~Sword() override { std::cout << "kilic, "; } };
+class Potion : public Item { public: ~Potion() override { std::cout << "iksir, "; } };
+int main() {
+    std::vector<Item*> bag{new Sword, new Potion};
+    for (Item* i : bag) { delete i; }
+}
+~~~
+> kilic, item; iksir, item;
+@soru Base pointer ile silinecek base class'ın destructor'ının başına hangi kelime yazılır?
+% virtual
+! Böylece doğru destructor bulunur.
+@kod `Base`'e konuşmayan (default) bir virtual destructor ekle; çıktı `turemis gitti` olsun.
+~~~
+class Base {
+public:
+//? virtual destructor
+    virtual ~Base() = default;
+//.
+};
+class Derived : public Base {
+public:
+    ~Derived() { std::cout << "turemis gitti"; }
+};
+int main() {
+    Base* p = new Derived;
+    delete p;
+}
+~~~
+r virtual\s+~Base
+> turemis gitti
+i `virtual ~Base() = default;`
+@duzelt `Connection` kaynağını bırakmıyor: `kapandi` hiç yazılmıyor. Tek kelimeyle düzelt.
+~~~
+class Resource {
+public:
+//? silmeyi doğru yap
+//-     ~Resource() { std::cout << "temel"; }
+    virtual ~Resource() { std::cout << "temel"; }
+//.
+};
+class Connection : public Resource {
+public:
+    ~Connection() { std::cout << "kapandi "; }
+};
+int main() {
+    Resource* r = new Connection;
+    delete r;
+}
+~~~
+r virtual\s+~Resource
+> kapandi temel
+i `delete r;` satırında `r`'nin yazılan tipi `Resource*`.
+# 11.8
+= "Şeklin alanı nedir?" diye sorsam "hangi şekil?" dersin. Shape için tek bir formül yoktur. 11.6'da `return 0;` yazıp geçtik; bu bir yalandı ve birisi alanı yazmayı unutsa fark etmezdik.
+= Dürüst olanı söz vermektir: `virtual double area() const = 0;`. "Bu işlem var, ama gövdesini türeyen yazacak." Buna **pure virtual function** denir.
+= Tutulmamış sözü olan class **abstract**'tır: ondan nesne kuramazsın. Bütün sözleri tutan class **concrete** olur. Derleyici eksik bırakmana izin vermez; kazanç budur.
+~ İş ilanı: "başvuran araç kullanabilmeli." İlan araç kullanmaz; işe alınan kişi kullanır. İlanın kendisini işe alamazsın.
+: virtual ~Shape() = default | Base pointer'ıyla silmek güvenli olsun diye destructor virtual (11.7).
+: virtual double area() const = 0 | Birinci söz.
+: virtual std::string name() const = 0 | İkinci söz.
+: void describe() const | Normal fonksiyon; henüz yazılmamış sözleri kullanabiliyor!
+: Circle(double r) : r_(r) {} | Concrete class.
+: double area() const override | Birinci söz tutuldu.
+: std::string name() const override | İkinci söz tutuldu.
+: // Shape s; | Abstract: nesnesi olmaz.
+: Shape& s = c | Ama reference'ı olur.
+: s.describe() | Circle'ın adı ve alanıyla: Circle area = 3.14159.
+h Tek bir söz tutulmadı. Class hâlâ "söz içeren" bir class mı?
++ Ortak algoritma base'de, değişen adımlar derived'da. `serve()` bir kez yazıldı, iki içecek de kullanıyor.
+~~~run
+class Drink {
+public:
+    virtual ~Drink() = default;
+    virtual std::string leaf() const = 0;
+    void serve() const { std::cout << "su kaynat, " << leaf() << " koy\n"; }
+};
+class Tea : public Drink { public: std::string leaf() const override { return "cay"; } };
+class Coffee : public Drink { public: std::string leaf() const override { return "kahve"; } };
+int main() {
+    Tea t;
+    Coffee c;
+    t.serve();
+    c.serve();
+}
+~~~
+> su kaynat, cay koy
+> su kaynat, kahve koy
+@soru Bir fonksiyonu pure virtual yapan ek nedir? (bildirimin sonuna yazılır)
+% = 0
+! Gövdeyi türeyen class'a bırakır.
+@kod `Employee::pay()` pure virtual olsun. `Hourly` (saat, ücret) ve `Monthly` (maaş) yaz.
+~~~
+//? Employee, Hourly, Monthly
+class Employee {
+public:
+    virtual ~Employee() = default;
+    virtual int pay() const = 0;
+};
+class Hourly : public Employee {
+public:
+    Hourly(int hours, int rate) : hours_{hours}, rate_{rate} {}
+    int pay() const override { return hours_ * rate_; }
+private:
+    int hours_, rate_;
+};
+class Monthly : public Employee {
+public:
+    Monthly(int salary) : salary_{salary} {}
+    int pay() const override { return salary_; }
+private:
+    int salary_;
+};
+//.
+int main() {
+    Hourly a{10, 20};
+    Monthly b{900};
+    std::vector<Employee*> all{&a, &b};
+    int total{0};
+    for (const Employee* e : all) { total += e->pay(); }
+    std::cout << total;
+}
+~~~
+r =\s*0\s*;
+> 1100
+i Base'de `virtual int pay() const = 0;` ve virtual destructor.
+@duzelt `Triangle` derlenmiyor: hâlâ abstract. Eksik sözü tut (`Ucgen`).
+~~~
+class Shape {
+public:
+    virtual ~Shape() = default;
+    virtual int sides() const = 0;
+    virtual std::string name() const = 0;
+};
+class Triangle : public Shape {
+public:
+    int sides() const override { return 3; }
+//? eksik söz
+    std::string name() const override { return "Ucgen"; }
+//.
+};
+int main() {
+    Triangle t;
+    std::cout << t.name() << ' ' << t.sides();
+}
+~~~
+> Ucgen 3
+i Base'deki `= 0` satırlarını tek tek say; hangisi yazılmamış?
+# 11.9
+= Abstract class hem söz hem ortak kod taşıyabilir. Yalnızca sözlerden oluşanına **interface** denir. "Ne olduğunu" değil, "ne yapabildiğini" anlatır: Printable (yazdırılabilir), Savable (kaydedilebilir).
+= C++'ta özel bir anahtar kelimesi yoktur; bir gelenektir. Bütün fonksiyonlar `= 0`, veri yok, virtual destructor var.
+= Bir class birden çok rol üstlenebilir. Rapor hem yazdırılır hem kaydedilir. Yazdırma kodu raporu tanımak zorunda değildir; "yazdırılabilir" olması yeter.
+~ USB girişi: takılan fare mi, bellek mi umursamaz; standarda uyması yeter. Bir cihaz hem USB hem bluetooth destekleyebilir.
+: class Printable | Birinci rol.
+: virtual void print() const = 0 | Rolün tek sözü.
+: class Savable | İkinci rol.
+: virtual void save() const = 0 | Onun sözü.
+: class Report : public Printable, public Savable | İki rolü birden üstlenir.
+: void print() const override | Birinci söz.
+: void save() const override | İkinci söz.
+: void printTwice(const Printable& item) | Rapor değil, "yazdırılabilir bir şey" istiyor.
+: printTwice(r) | İki kez print report.
+: r.save() | save report.
+h "Ne yapabiliyor?" sorusunun cevabı bir değişken olabilir mi?
++ Birbiriyle hiç akraba olmayan iki class aynı rolü oynayabilir. Fonksiyon ikisini de kabul ediyor.
+~~~run
+class Playable {
+public:
+    virtual ~Playable() = default;
+    virtual void play() const = 0;
+};
+class Song : public Playable { public: void play() const override { std::cout << "la la "; } };
+class Game : public Playable { public: void play() const override { std::cout << "pat pat "; } };
+void start(const Playable& p) { p.play(); }
+int main() {
+    start(Song{});
+    start(Game{});
+}
+~~~
+> la la pat pat
+@soru Yalnızca pure virtual fonksiyonlardan oluşan class'a ne denir? (İngilizce)
+% interface
+! C++'ta gelenekle kurulur, anahtar kelimesi yoktur.
+@kod `Drawable` interface'ini (`draw()`) yaz ve `Star` ile uygula; `Star` `*` yazdırsın.
+~~~
+//? Drawable ve Star
+class Drawable {
+public:
+    virtual ~Drawable() = default;
+    virtual void draw() const = 0;
+};
+class Star : public Drawable {
+public:
+    void draw() const override { std::cout << '*'; }
+};
+//.
+void drawThree(const Drawable& d) { d.draw(); d.draw(); d.draw(); }
+int main() { drawThree(Star{}); }
+~~~
+r =\s*0\s*;
+> ***
+i Interface: virtual destructor ve `virtual void draw() const = 0;`
+@kod `Robot` iki rol üstlensin: `Walker` (`walk()`: `yurur `) ve `Talker` (`talk()`: `konusur `). İki interface hazır.
+~~~
+class Walker { public: virtual ~Walker() = default; virtual void walk() const = 0; };
+class Talker { public: virtual ~Talker() = default; virtual void talk() const = 0; };
+//? Robot class'ı
+class Robot : public Walker, public Talker {
+public:
+    void walk() const override { std::cout << "yurur "; }
+    void talk() const override { std::cout << "konusur "; }
+};
+//.
+void go(const Walker& w) { w.walk(); }
+void say(const Talker& t) { t.talk(); }
+int main() {
+    Robot r;
+    go(r);
+    say(r);
+}
+~~~
+> yurur konusur
+i Her base'in önüne `public` yaz ve araya virgül koy.
+# 11.10
+= Aile ağaçları farklı şekiller alabilir. Tek ebeveyn, tek çocuk: **single**. Büyükanne, anne, çocuk: **multilevel**. Bir ebeveynin çok çocuğu: **hierarchical**. Bir çocuğun iki ebeveyni: **multiple**.
+= Adları ezberlemek yerine oku yukarı doğru izle. Bir class'tan birden çok ok çıkıyorsa multiple; art arda iki ok varsa multilevel; bir class'a birden çok ok geliyorsa hierarchical.
+~ Soy ağacı çizmek gibi: şeklin adını okların düzeni belirler, kutuların içi değil.
+: class Dog : public Animal | Tek ok: single.
+: class GuideDog : public Dog | Dog'un da base'i var: multilevel.
+: class Cat : public Animal | Animal'a ikinci ok: hierarchical.
+: class Cow : public Animal | Üçüncü ok.
+: class Smartphone : public Phone, public Camera | İki ebeveyn: multiple. `public` iki kez yazıldı.
+h Üç class üst üste mi, yan yana mı duruyor?
++ Dört biçim aynı programda. Rehber köpek üç kattan, telefon iki yandan iş alıyor.
+~~~run
+class Animal { public: void eat() const { std::cout << "yer "; } };
+class Dog : public Animal { public: void bark() const { std::cout << "havlar "; } };
+class GuideDog : public Dog { public: void lead() const { std::cout << "yol gosterir "; } };
+class Phone { public: void call() const { std::cout << "arar "; } };
+class Camera { public: void shoot() const { std::cout << "ceker"; } };
+class Smartphone : public Phone, public Camera { };
+int main() {
+    GuideDog g;
+    g.eat(); g.bark(); g.lead();
+    Smartphone s;
+    s.call(); s.shoot();
+}
+~~~
+> yer havlar yol gosterir arar ceker
+@soru `class Duck : public Flyer, public Swimmer` hangi biçimdir? (İngilizce)
+% multiple
+! Bir class'ın iki base'i var.
+@kod Multilevel kur: `Vehicle` (`move`), ondan `Car` (`honk`), ondan `Taxi` (`charge`: `ucret`).
+~~~
+class Vehicle { public: void move() const { std::cout << "gider "; } };
+//? Car ve Taxi
+class Car : public Vehicle { public: void honk() const { std::cout << "korna "; } };
+class Taxi : public Car { public: void charge() const { std::cout << "ucret"; } };
+//.
+int main() {
+    Taxi t;
+    t.move();
+    t.honk();
+    t.charge();
+}
+~~~
+> gider korna ucret
+i `Taxi` yalnızca `Car`'dan türer; `Vehicle` zaten zincirde.
+@duzelt İkinci base'in önündeki `public` unutulmuş; `scan()` çağrılamıyor.
+~~~
+class Printer { public: void print() const { std::cout << "yazar "; } };
+class Scanner { public: void scan() const { std::cout << "tarar"; } };
+//? miras türünü tamamla
+//- class Combo : public Printer, Scanner { };
+class Combo : public Printer, public Scanner { };
+//.
+int main() {
+    Combo c;
+    c.print();
+    c.scan();
+}
+~~~
+> yazar tarar
+i Her base için ayrı yazılır.
+# 11.11
+= Üç katlı evde de kural aynıdır: her kat yalnızca **hemen altındaki** kata oturur. GuideDog Dog'u kurar, Dog Animal'ı kurar. GuideDog doğrudan Animal'ı kuramaz, çünkü o iş Dog'a aittir.
+= İki yön vardır, karıştırma. İstekler aşağıdan yukarı gider (GuideDog, Dog'a adı verir; o da Animal'a). İşler yukarıdan aşağı tamamlanır: önce Animal'ın gövdesi biter.
+~ Bayrak yarışı değil, kademe zinciri: genel müdür müdüre, müdür şefe söyler; ama iş önce şefin tarafında tamamlanıp yukarı raporlanır.
+: Animal(const std::string& name) | En alttaki temel.
+: ~Animal() | En son yıkılacak.
+: Dog(const std::string& name) : Animal(name) | Adı temele iletir.
+: ~Dog() | Ortadaki.
+: GuideDog(const std::string& name) : Dog(name) | Yalnızca doğrudan base'ini kurar.
+: ~GuideDog() | İlk yıkılacak.
+: GuideDog rex("Rex") | Kurulum: Animal, Dog, GuideDog. Yıkım tersi.
+h GuideDog'un hemen altındaki kat hangisi?
++ Her katın kendi verisi var ve hepsi tek nesnede duruyor. Bir bilgiyi üç kat boyunca aşağıya taşıyalım.
+~~~run
+class A { public: A(int x) : a{x} {} int a; };
+class B : public A { public: B(int x) : A{x + 1}, b{x} {} int b; };
+class C : public B { public: C(int x) : B{x + 1}, c{x} {} int c; };
+int main() {
+    C obj{1};
+    std::cout << obj.a << ' ' << obj.b << ' ' << obj.c;
+}
+~~~
+> 3 2 1
+@soru Bu kod ne yazdırır?
+~~~
+class A { public: ~A() { std::cout << 'A'; } };
+class B : public A { public: ~B() { std::cout << 'B'; } };
+class C : public B { public: ~C() { std::cout << 'C'; } };
+int main() { C c; }
+~~~
+% CBA
+! Yıkım en üst kattan başlar.
+@duzelt `Manager` doğrudan olmayan base'i kurmaya çalışıyor; derlenmiyor.
+~~~
+class Person {
+public:
+    Person(std::string n) : name{n} {}
+    std::string name;
+};
+class Employee : public Person {
+public:
+    Employee(std::string n) : Person{n} {}
+};
+class Manager : public Employee {
+public:
+//? doğrudan base'i kur
+//-     Manager(std::string n) : Person{n} {}
+    Manager(std::string n) : Employee{n} {}
+//.
+};
+int main() { std::cout << Manager{"Ece"}.name; }
+~~~
+> Ece
+i Manager'ın hemen altındaki kat `Employee`.
+@kod Zinciri tamamla: `Device(int watts)` → `Computer(int watts, int ram)` → `Laptop(int watts, int ram, int battery)`. `show()` üçünü yazdırsın.
+~~~
+class Device {
+public:
+    Device(int w) : watts_{w} {}
+    int watts() const { return watts_; }
+private:
+    int watts_;
+};
+class Computer : public Device {
+public:
+    Computer(int w, int r) : Device{w}, ram_{r} {}
+    int ram() const { return ram_; }
+private:
+    int ram_;
+};
+//? Laptop class'ı
+class Laptop : public Computer {
+public:
+    Laptop(int w, int r, int b) : Computer{w, r}, battery_{b} {}
+    void show() const { std::cout << watts() << ' ' << ram() << ' ' << battery_; }
+private:
+    int battery_;
+};
+//.
+int main() { Laptop{65, 16, 9}.show(); }
+~~~
+> 65 16 9
+i İlk iki sayıyı `Computer`'a ver, üçüncüsü senin.
+# 11.12
+= İki ebeveynin varsa önce hangisinin parçası kurulur? Cevap **class satırındaki sıradır**: `: public Phone, public Camera` yazdıysan önce Phone. Initializer list'te başka sırayla yazman sonucu değiştirmez; yalnızca okuyanı şaşırtır.
+= Neden böyle? Yıkım kurulumun tersi olmak zorunda. Birden çok constructor farklı sıra yazabilseydi destructor hangi tersi izleyeceğini bilemezdi. Tek bir sabit sıra gerekir.
+~ Apartmanın kat planı ruhsatta yazar. Ustaların malzeme listesini hangi sırayla yazdığı katların sırasını değiştirmez.
+: Phone(const std::string& number) | Birinci base'in kurulumu.
+: Camera(int megapixels) | İkinci base'in kurulumu.
+: class Smartphone : public Phone, public Camera | Sırayı bu satır belirler.
+: Smartphone() : Phone("555-0101"), Camera(48) | Her base'e kendi argümanı; aynı sırayla yazmak iyi alışkanlık.
+: Smartphone s | Phone, Camera, en son Smartphone'un gövdesi.
+h Önce D'nin base listesini soldan sağa oku. Her base'i kurmadan önce onun da bir base'i var mı diye bak.
++ Base listesini değiştirince sıranın değiştiğini görelim. Constructor'lar aynı, yalnızca class satırı farklı.
+~~~run
+class Red  { public: Red()  { std::cout << "R"; } ~Red()  { std::cout << "r"; } };
+class Blue { public: Blue() { std::cout << "B"; } ~Blue() { std::cout << "b"; } };
+class First  : public Red, public Blue { };
+class Second : public Blue, public Red { };
+int main() {
+    { First f; }
+    std::cout << ' ';
+    { Second s; }
+}
+~~~
+> RBbr BRrb
+@soru `class X : public P, public Q` için yıkımda `~P` mi, `~Q` mu önce çalışır?
+% ~Q
+! Kurulum P, Q; yıkım tersine.
+@kod `Amphibian`, `Land("teker")` ve `Water("pervane")` base'lerini bu sırayla kursun. Çıktı: `teker pervane hazir`.
+~~~
+class Land  { public: Land(const std::string& s)  { std::cout << s << ' '; } };
+class Water { public: Water(const std::string& s) { std::cout << s << ' '; } };
+//? Amphibian class'ı
+class Amphibian : public Land, public Water {
+public:
+    Amphibian() : Land{"teker"}, Water{"pervane"} { std::cout << "hazir"; }
+};
+//.
+int main() { Amphibian a; }
+~~~
+> teker pervane hazir
+i `class Amphibian : public Land, public Water`
+@duzelt Beklenen sıra `motor kasa`, ama tersi çıkıyor. Tek satırı değiştir.
+~~~
+class Body   { public: Body()   { std::cout << "kasa "; } };
+class Engine { public: Engine() { std::cout << "motor "; } };
+//? sırayı düzelt
+//- class Truck : public Body, public Engine { };
+class Truck : public Engine, public Body { };
+//.
+int main() { Truck t; }
+~~~
+> motor kasa
+i Sırayı belirleyen tek yer class satırıdır.
+# 11.13
+= Telefonda da kamerada da `turnOn()` varsa akıllı telefona "açıl" dediğinde hangisi açılacak? Derleyici tahmin yürütmez; "belirsiz" der ve durur. Bu iyi bir şeydir: yanlış tahmin, sessiz bir hata olurdu.
+= İki çözüm var. Her çağıran soyadını söyler: `s.Phone::turnOn()`. Ya da class sorunu bir kez çözer: kendi `turnOn()`'unu yazar ve içeride ikisini de çağırır. İkincisi daha iyidir; kullananlar ayrıntıyı bilmek zorunda kalmaz.
+~ Sınıfta iki Ali varsa "Ali gel" deyince kimse kalkmaz. Ya soyadını söylersin ya da öğretmen "Ali dersem ikiniz de gelin" kuralını koyar.
+: class Phone  { public: void turnOn() | Birinci "açıl".
+: class Camera { public: void turnOn() | İkinci "açıl".
+: class Smartphone : public Phone, public Camera | İkisini de miras alır.
+: void turnOn() const { | Class kendi kararını yazar.
+: Phone::turnOn() | Soyadıyla birincisi.
+: Camera::turnOn() | Soyadıyla ikincisi.
+: s.turnOn() | Artık belirsizlik yok: Smartphone'unki.
+h Derleyici iki eşit adaydan birini kendisi seçer mi?
++ Birinci çözümü de görelim: soyadıyla seçmek. Verisi aynı adlı iki base için de işe yarar.
+~~~run
+class Clock { public: int value{12}; };
+class Thermometer { public: int value{30}; };
+class Panel : public Clock, public Thermometer { };
+int main() {
+    Panel p;
+    // std::cout << p.value;             // derlenmez: belirsiz
+    std::cout << p.Clock::value << ' ' << p.Thermometer::value;
+}
+~~~
+> 12 30
+@soru `s` nesnesinde `Camera`'nın `turnOn()`'unu açıkça çağıran ifade nedir?
+% s.Camera::turnOn()
+! Noktadan sonra base adı ve `::`.
+@duzelt `d.id()` belirsiz olduğu için derlenmiyor. `main`'i değiştirmeden, `Doctor` class'ında `Employee`'ninkini seçen bir `id()` yaz.
+~~~
+class Citizen  { public: int id() const { return 1; } };
+class Employee { public: int id() const { return 77; } };
+class Doctor : public Citizen, public Employee {
+public:
+//? id()
+    int id() const { return Employee::id(); }
+//.
+};
+int main() {
+    Doctor d;
+    std::cout << d.id();
+}
+~~~
+> 77
+i `return Employee::id();`
+@kod `HybridCar::range()` iki base'in menzillerinin toplamını versin.
+~~~
+class Electric { public: int range() const { return 80; } };
+class Petrol   { public: int range() const { return 600; } };
+//? HybridCar
+class HybridCar : public Electric, public Petrol {
+public:
+    int range() const { return Electric::range() + Petrol::range(); }
+};
+//.
+int main() { std::cout << HybridCar{}.range(); }
+~~~
+> 680
+i İkisini de soyadıyla çağır ve topla.
+# 11.14
+= Zeynep hem öğrenci hem öğretim üyesi: asistan (TA). Student da Faculty de birer Person. TA ikisinden türeyince şema elmas gibi görünür.
+= Şimdi say. Student'ın içinde bir Person parçası var. Faculty'nin içinde bir Person parçası var. TA ikisini de aldı. Demek ki Zeynep'in içinde **iki ayrı Person**, iki ayrı ad var!
+= Sonuçları: `ta.name()` belirsizdir (hangi ad?). Adını Student tarafından değiştirirsen Faculty tarafındaki eski kalır. Tek insanın iki kimliği olmuştur.
+~ Aynı kişinin iki şubede iki ayrı müşteri kaydı: birinde adresini güncellersin, mektup hâlâ eskisine gider.
+: Person(const std::string& name) | Adı tutan ortak base.
+: void setName | Adı değiştirir.
+: class Student : public Person | İçinde bir Person.
+: class Faculty : public Person | İçinde başka bir Person.
+: class TA : public Student, public Faculty | İkisi birden: iki Person.
+: TA(const std::string& n) | Her iki tarafa da ad veriliyor.
+: TA ta("Zeynep") | İki kopyada da Zeynep.
+: // ta.name() | Hangi Person? Belirsiz.
+: ta.Student::setName | Yalnızca Student tarafındaki değişir.
+: std::cout | İki taraf farklı ad söylüyor.
+h Student'ın içindeki parçayı çiz, Faculty'ninkini çiz. TA ikisini de aldıysa kaç tane oldu?
+h 11.13'teki belirsizliğe benziyor. Bu kez iki farklı fonksiyon mu, iki farklı parça mı var?
++ Constructor'ın kaç kez çalıştığını sayalım. Tek nesne kuruyoruz, `Base` iki kez konuşuyor.
+~~~run
+class Base  { public: Base() { std::cout << "Base "; } int n{0}; };
+class Left  : public Base { public: Left()  { std::cout << "Left "; } };
+class Right : public Base { public: Right() { std::cout << "Right "; } };
+class Bottom : public Left, public Right { public: Bottom() { std::cout << "Bottom "; } };
+int main() {
+    Bottom b;
+    b.Left::n = 5;
+    std::cout << b.Left::n << b.Right::n;
+}
+~~~
+> Base Left Base Right Bottom 50
+@soru Yukarıdaki elmasta `Bottom` nesnesinde kaç tane `n` vardır?
+% 2
+! Biri Left'in, biri Right'ın Base parçasında.
+@kod Belirsizliği soyadıyla çöz: `s`'nin `Reader` tarafındaki `count`'unu 3, `Writer` tarafındakini 8 yap.
+~~~
+class File { public: int count{0}; };
+class Reader : public File { };
+class Writer : public File { };
+class Stream : public Reader, public Writer { };
+int main() {
+    Stream s;
+//? iki tarafı ayrı ayrı ata
+    s.Reader::count = 3;
+    s.Writer::count = 8;
+//.
+    std::cout << s.Reader::count << ' ' << s.Writer::count;
+}
+~~~
+> 3 8
+i `s.Reader::count = 3;`
+@kod İki kopya tutarsız kalmasın diye `TA`'ya, her iki taraftaki adı birden değiştiren `rename` yaz. (Kopyayı kaldıran asıl çözüm 11.15'te.)
+~~~
+class Person { public: std::string name; };
+class Student : public Person { };
+class Faculty : public Person { };
+class TA : public Student, public Faculty {
+public:
+//? rename
+    void rename(const std::string& n) {
+        Student::name = n;
+        Faculty::name = n;
+    }
+//.
+};
+int main() {
+    TA t;
+    t.rename("Ece");
+    std::cout << t.Student::name << ' ' << t.Faculty::name;
+}
+~~~
+> Ece Ece
+i İki atama: `Student::name` ve `Faculty::name`.
+# 11.15
+= Elmastaki iki kopyayı teke indirmenin yolu, Student ve Faculty'nin "Person'ımı paylaşmaya razıyım" demesidir: `class Student : virtual public Person`. İkisi de söylemelidir; biri paylaşmazsa yine iki parça olur.
+= Yeni bir soru doğar: tek ortak Person'ı kim kuracak? Student "Zeynep" der, Faculty başka bir ad diyebilir. Çatışma olmasın diye ikisi de susar; Person'ı **oluşturulan asıl nesnenin class'ı** (TA) kurar. Student ve Faculty içindeki `Person(n)` çağrıları TA kurulurken yok sayılır.
+= Kelime aynı olsa da bunun virtual fonksiyonlarla ilgisi yoktur.
+~ İki kardeş ayrı ayrı anneler günü pastası ısmarlarsa iki pasta gelir. "Ortak alacağız" derlerse tek pasta olur ve siparişi en büyük kardeş (TA) verir.
+: Person(const std::string& name) | Ortak parça; bu kez bir kez çalışacak.
+: class Student : virtual public Person | "Paylaşmaya razıyım."
+: class Faculty : virtual public Person | "Ben de."
+: class TA : public Student, public Faculty | Burada virtual yazılmaz.
+: TA(const std::string& n) : Person(n) | Ortak parçayı TA kurar. Yazmasaydı default constructor aranırdı.
+: TA ta("Zeynep") | Person yalnızca bir kez yazılır.
+: ta.setName("Zeynep Y.") | Artık belirsiz değil.
+: std::cout | İki yoldan da aynı ad.
+h W'nin initializer list'inde X geçiyor mu? Geçmiyorsa X'in hangi constructor'ı aranır?
+h Paylaşma sözünü kim vermeliydi: tepedeki mi, ortadakiler mi, alttaki mi?
++ Önceki dersteki sayım programının aynısı; ortadaki iki satıra `virtual` eklendi. `Base` bir kez konuşuyor ve tek `n` var.
+~~~run
+class Base  { public: Base() { std::cout << "Base "; } int n{0}; };
+class Left  : virtual public Base { public: Left()  { std::cout << "Left "; } };
+class Right : virtual public Base { public: Right() { std::cout << "Right "; } };
+class Bottom : public Left, public Right { public: Bottom() { std::cout << "Bottom "; } };
+int main() {
+    Bottom b;
+    b.n = 5;                      // artık belirsiz değil
+    std::cout << b.Left::n << b.Right::n;
+}
+~~~
+> Base Left Right Bottom 55
+@soru Virtual base'i hangi class'ın constructor'ı kurar: ara class'lar mı, oluşturulan nesnenin class'ı mı?
+% oluşturulan nesnenin class'ı
+! Ara class'ların çağrıları yok sayılır.
+@duzelt `d.age` belirsiz. İki ara class'ı düzelterek tek ortak `Animal` kalmasını sağla.
+~~~
+class Animal { public: int age{1}; };
+//? paylaşmaya razı olsunlar
+//- class Horse  : public Animal { };
+//- class Donkey : public Animal { };
+class Horse  : virtual public Animal { };
+class Donkey : virtual public Animal { };
+//.
+class Mule : public Horse, public Donkey { };
+int main() {
+    Mule d;
+    d.age = 6;
+    std::cout << d.age << d.Horse::age << d.Donkey::age;
+}
+~~~
+r virtual\s+public\s+Animal|public\s+virtual\s+Animal
+> 666
+i `virtual` iki satıra da yazılır.
+@duzelt `Person` default constructor'a sahip değil; `TA` onu kurmadığı için derlenmiyor.
+~~~
+class Person {
+public:
+    Person(std::string n) : name{n} {}
+    std::string name;
+};
+class Student : virtual public Person { public: Student(std::string n) : Person{n} {} };
+class Faculty : virtual public Person { public: Faculty(std::string n) : Person{n} {} };
+class TA : public Student, public Faculty {
+public:
+//? ortak base'i de kur
+//-     TA(std::string n) : Student{"x"}, Faculty{"y"} {}
+    TA(std::string n) : Person{n}, Student{"x"}, Faculty{"y"} {}
+//.
+};
+int main() { std::cout << TA{"Zeynep"}.name; }
+~~~
+> Zeynep
+i Listenin başına `Person{n}`. "x" ve "y" adlarının hiç görünmediğine dikkat et.
+# 11.16
+= Multiple inheritance güçlüdür, ama veri taşıyan iki base bir araya gelince 11.13–11.15'teki sorunlar başlar. Interface'lerde veri olmadığı için bu sorunların çoğu yoktur; bu yüzden en rahat kullanım budur.
+= İki concrete class'ı birleştirmek istiyorsan önce 10.6'yı sor. "Telefon bir kamera mıdır, yoksa kamerası mı vardır?" Çoğu zaman cevap ikincisidir ve bir üye yeter.
+~ Hem doktor hem ehliyet sahibi olabilirsin (iki rol). Ama iki ayrı bedenin olamaz (iki veri dolu base).
+: class Smartphone : public Phone | Tek is-a: telefondur.
+: Camera camera_ | Kamera bir üye: has-a.
+h Hangi seçenekte kopyalanacak, tutarsız kalacak veri yok?
++ Önerilen biçimin tamamı: bir gerçek base, bir üye ve bir interface birlikte.
+~~~run
+class Chargeable { public: virtual ~Chargeable() = default; virtual void charge() = 0; };
+class Phone  { public: void call() const { std::cout << "ariyor "; } };
+class Camera { public: void shoot() const { std::cout << "cekti "; } };
+class Smartphone : public Phone, public Chargeable {
+public:
+    void takePhoto() const { camera_.shoot(); }
+    void charge() override { std::cout << "sarj"; }
+private:
+    Camera camera_;
+};
+int main() {
+    Smartphone s;
+    s.call();
+    s.takePhoto();
+    s.charge();
+}
+~~~
+> ariyor cekti sarj
+@soru "Uçağın motoru vardır" için motoru base mi, üye mi yaparsın?
+% üye
+! Has-a: composition.
+@duzelt `Car`, `Engine` ve `Radio`'dan türemiş. İkisini de üyeye çevir; `go()` motoru, `music()` radyoyu kullansın.
+~~~
+class Engine { public: void run() const { std::cout << "vrr "; } };
+class Radio  { public: void play() const { std::cout << "muzik"; } };
+//? has-a'ya çevir
+//- class Car : public Engine, public Radio {
+//- };
+class Car {
+public:
+    void go() const { engine_.run(); }
+    void music() const { radio_.play(); }
+private:
+    Engine engine_;
+    Radio radio_;
+};
+//.
+int main() {
+    Car c;
+    c.go();
+    c.music();
+}
+~~~
+> vrr muzik
+i İki private üye ve işi onlara yaptıran iki fonksiyon.
+@kod `Photo` iki interface'i uygulasın: `Printable::print` (`bas `) ve `Sharable::share` (`paylas`). Veri olarak yalnızca kendi `title_`'ı olsun; `print` başlığı da yazsın: `bas Deniz `.
+~~~
+class Printable { public: virtual ~Printable() = default; virtual void print() const = 0; };
+class Sharable  { public: virtual ~Sharable() = default;  virtual void share() const = 0; };
+//? Photo class'ı
+class Photo : public Printable, public Sharable {
+public:
+    Photo(std::string t) : title_{t} {}
+    void print() const override { std::cout << "bas " << title_ << ' '; }
+    void share() const override { std::cout << "paylas"; }
+private:
+    std::string title_;
+};
+//.
+int main() {
+    Photo p{"Deniz"};
+    p.print();
+    p.share();
+}
+~~~
+> bas Deniz paylas
+i İki `public` base, iki `override`, bir constructor.

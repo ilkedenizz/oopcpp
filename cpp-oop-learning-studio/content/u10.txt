@@ -1,0 +1,234 @@
+# 10.1
+Nesneler nadiren tek başına çalışır. İlişkinin adını gündelik bir cümle belirler: **bilir** (association), **gruplar** (aggregation), **sahiptir** (composition), **kullanır** (dependency), **bir türüdür** (generalization).
+- **Whole**: bütün veya grup. **Part**: ona ait ya da katılan parça. **Ownership**: başka nesneyi tutma ve sonlandırma sorumluluğu.
+~~~frag 4
+A Student knows an Advisor.   -> Association
+A Team groups Players.        -> Aggregation
+An Order owns LineItems.      -> Composition
+A Printer uses a Formatter.   -> Dependency
+A Dog is an Animal.           -> Generalization
+~~~
+? "Order, LineItem'lara sahiptir" cümlesi hangi ilişkiyi anlatır?
+* Composition
+- Aggregation
+- Dependency
+- Generalization
+! Sahiplik (own) composition'ın anahtar kelimesidir: parçalar o siparişe aittir.
+
+# 10.2
+**Association**, bir nesnenin başka bir nesneyi *hatırlamasıdır*; bağ, tek bir fonksiyon çağrısından sonra da sürer. İki nesne bağımsız yaşar. C++'ta genellikle reference veya pointer üye olarak saklanır. UML'de düz çizgidir.
+- Öğrenci yok olunca danışman yok olmaz.
+- Danışman, öğrenciler onu kullandığı sürece yaşamalıdır.
+- Bağ yok da olabiliyorsa pointer ve `nullptr` kullan. Ters yönü ancak gerekiyorsa ekle.
+~~~run 8
+class Advisor {
+public:
+    void giveAdvice() const { std::cout << "Choose courses that support your goals.\n"; }
+};
+class Student {
+private:
+    Advisor& advisor_;      // hatırlar, sahibi değildir
+public:
+    Student(Advisor& advisor) : advisor_{advisor} {}
+    void askForAdvice() const { advisor_.giveAdvice(); }
+};
+
+int main() {
+    Advisor advisor;
+    {
+        Student alice{advisor};
+        alice.askForAdvice();
+    }                       // alice yok olur, advisor yaşar
+    advisor.giveAdvice();
+}
+~~~
+> Choose courses that support your goals.
+> Choose courses that support your goals.
+? `Student` yok olduğunda `Advisor`'a ne olur?
+* Yaşamaya devam eder
+- O da yok olur
+- `nullptr` olur
+- Kopyası oluşur
+! Student yalnızca bir reference tutar; danışmanın sahibi değildir.
+
+# 10.3
+**Aggregation**, bağımsız nesneleri bir *grup* altında toplar. Whole burada grup, part ise üyedir. Takım dağılsa da oyuncular yaşar. UML'de grubun yanında **içi boş elmas** vardır.
+Association'dan farkı kodda değil, anlamdadır. İkisi de var olan nesnelere bağ tutar ve derleyici ikisini ayırt etmez. Aggregation, association'ın bütün-parça anlamı taşıyan özel bir hâlidir. Bir nesne listesinin olması tek başına aggregation demek değildir.
+- Oyuncuyu çıkarmak yalnızca bağı kaldırır.
+- Grup fikri tartışma için önemli değilse düz association daha açık olabilir.
+~~~run 16
+class Player {
+public:
+    void play() const { std::cout << "Playing!\n"; }
+};
+class Team {
+private:
+    std::vector<Player*> players_;      // oyuncuların sahibi değil
+public:
+    void addPlayer(Player& player) { players_.push_back(&player); }
+    void practice() const {
+        for (Player* player : players_) { player->play(); }
+    }
+};
+
+int main() {
+    Player alice;
+    {
+        Team team;
+        team.addPlayer(alice);
+        team.practice();
+    }                                   // takım yok, oyuncu yaşıyor
+    alice.play();
+}
+~~~
+> Playing!
+> Playing!
+? Aggregation ile association'ı ne ayırır?
+* İlişkinin tasarımdaki anlamı: grup ve üye olması
+- Aggregation'da pointer, association'da reference kullanılması
+- Derleyicinin farklı kod üretmesi
+- Aggregation'da parçaların silinmesi
+! C++ kodu aynı olabilir. Fark, bütün-parça ilişkisinin olup olmadığıdır.
+? `Team` nesnesi yok olunca `players_` içindeki oyunculara ne olur?
+* Yaşamaya devam ederler; yalnızca pointer'lar gider
+- Hepsi silinir
+- Yalnızca ilki silinir
+- Yeni bir takıma geçerler
+! Takım yalnızca adresleri tutuyordu. Oyuncuları başkası oluşturdu.
+
+# 10.4
+**Composition**'da bütün, parçaların **sahibidir**: onları saklar, ne zaman gideceklerine karar verir ve kendisiyle birlikte sonlandırır. Bir parça aynı anda iki sahibe ait olamaz. UML'de sahibin yanında **dolu elmas** vardır.
+- `Order` gerçek `LineItem` nesnelerini saklar, pointer değil. Elle silmek gerekmez.
+- Anahtar soru: "Kap, içindeki nesnelerin sahibi mi?"
+~~~run 23
+class LineItem {
+private:
+    std::string product_;
+    int quantity_;
+public:
+    LineItem(std::string product, int quantity)
+        : product_{product}, quantity_{quantity} {}
+    void show() const { std::cout << quantity_ << " x " << product_ << '\n'; }
+};
+class Order {
+private:
+    std::vector<LineItem> items_;       // gerçek nesneler
+public:
+    void addItem(std::string product, int quantity) {
+        items_.push_back(LineItem{product, quantity});
+    }
+    void show() const {
+        for (const LineItem& item : items_) { item.show(); }
+    }
+};
+
+int main() {
+    Order order;
+    order.addItem("Notebook", 2);
+    order.addItem("Pen", 1);
+    order.show();
+}                                       // order ile kalemleri de yok olur
+~~~
+> 2 x Notebook
+> 1 x Pen
+? `std::vector<LineItem> items_;` üyesi neden composition'ı gösterir?
+* Order gerçek nesneleri saklar ve onlarla birlikte yok olur
+- Vector kullanıldığı için
+- `items_` private olduğu için
+- LineItem'ın constructor'ı olduğu için
+! `std::vector<LineItem*>` ile başkasının nesnelerini gösterseydi sahiplik bu kadar açık olmazdı.
+
+# 10.5
+**Dependency**, bir nesnenin diğerini *yalnızca bir iş sırasında* kullanmasıdır. Tipik biçimi fonksiyon parametresidir; üye olarak saklanmaz. UML'de **kesikli ok** ile gösterilir.
+- Geçici kullanım: dependency. Hatırlanan bağ: association.
+- Geçici olan kullanımdır; yardımcı nesne çağrıdan sonra da yaşar.
+~~~run 29
+class Formatter {
+public:
+    std::string format(const std::string& text) const { return "[ " + text + " ]"; }
+};
+class Printer {
+public:
+    void print(const std::string& text, const Formatter& formatter) const {
+        std::cout << formatter.format(text) << '\n';     // saklamadan kullanır
+    }
+};
+
+int main() {
+    Formatter formatter;
+    Printer printer;
+    printer.print("Hello, students!", formatter);
+}
+~~~
+> [ Hello, students! ]
+? `Printer` sınıfı `Formatter`'ı üye olarak saklamaya başlarsa ilişki neye yaklaşır?
+* Association
+- Generalization
+- Dependency olarak kalır
+- İlişki kalmaz
+! Bağ artık işlemler arasında hatırlanıyor. Bu, association'ın işaretidir.
+
+# 10.6
+"**Has-a**" iş birliği veya içerme anlatır, "**is-a**" ise tür ilişkisidir. Araba bir motor *içerir*, köpek bir hayvan*dır*. "Has-a" demek tek başına yetmez; türünü sahiplik ve ömür belirler.
+- is-a testi: "X, Y beklenen yerde kullanılabilir mi?"
+- Inheritance'ı yalnızca kod tekrarını azaltmak için kullanma.
+~~~frag 34
+Student has an Advisor.    -> yalnızca hatırlıyor mu?     Association
+Team has Players.          -> bağımsız grup üyeleri mi?   Aggregation
+Order has LineItems.       -> sahibi mi?                  Composition
+Dog is an Animal.          -> tür ilişkisi                Inheritance
+~~~
+? Car ile Engine arasında hangi ilişki kurulmalı?
+* has-a: Car bir Engine içerir
+- is-a: Car, Engine'den türer
+- is-a: Engine, Car'dan türer
+- İlişki yoktur
+! Engine, Car beklenen yerde kullanılamaz; tür ilişkisi yoktur.
+
+# 10.7
+**Coupling**, bir sınıfın diğerleri hakkında ne kadar çok şey bildiğidir. Düşük olması iyidir: başka yerdeki değişiklik daha az yeri etkiler.
+- Checkout yalnızca "PaymentGateway para çekebilir" bilgisini biliyorsa düşük; ödeme şirketinin API'sini, veritabanını ve ekran kodunu biliyorsa yüksektir.
+- Küçük arayüz coupling'i azaltır: kumanda televizyonun içini bilmez.
+~~~frag 41
+gateway.charge(total);      // düşük coupling: yalnızca isteği bilir
+~~~
+? Hangisi düşük coupling'in kazancıdır?
+* Ödeme şirketi değişince Checkout'un az değişmesi
+- Checkout'un veritabanı ayrıntılarını bilmesi
+- Sınıf sayısının bire inmesi
+- Bütün üyelerin public olması
+! Bağımlılık tamamen kalkmaz, ama küçülür ve değiştirmesi kolaylaşır.
+
+# 10.8
+**Cohesion**, bir sınıfın içindekilerin birbirine ne kadar ait olduğudur. Yüksek olması iyidir: her şey tek bir amaca hizmet eder.
+- `GradeBook`: not saklar, ortalama hesaplar, geçme durumunu bulur. Yüksek.
+- `StudentManager`: not saklar, e-posta yollar, ekran çizer, veritabanına yazar. Düşük.
+- Uyarı işareti: sınıfın adının Manager veya Utility olması.
+~~~frag 45
+Coupling : sınıflar ARASI bağımlılık        -> az olsun
+Cohesion : sınıf İÇİNDEKİ işlerin uyumu     -> çok olsun
+~~~
+? İyi tasarımda hedef hangisidir?
+* Düşük coupling, yüksek cohesion
+- Yüksek coupling, yüksek cohesion
+- Düşük coupling, düşük cohesion
+- Yüksek coupling, düşük cohesion
+! Sınıf tek bir iş yapsın ve diğerleriyle küçük, açık bir arayüzle konuşsun.
+
+# 10.9
+İlişkiyi seçerken sıra şudur: **önce anlam, sonra UML, en son C++ kodu**. Bir pointer görmek tek başına ilişkinin adını söylemez.
+Mağaza örneğinde Customer ile Order arasında association, Order ile LineItem arasında composition, Order ile PaymentGateway arasında dependency vardır.
+- Sorular: Bağ geçici mi, hatırlanıyor mu? Biri diğerinin sahibi mi? Biri yok olunca diğerine ne olur?
+~~~frag 47
+Hospital, Doctor kayıtlarına bağ tutar       -> Association
+Department, çalışanları gruplar              -> Aggregation
+Document, Paragraph değerlerini saklar       -> Composition
+Report fonksiyonu Exporter parametresi alır  -> Dependency
+Circle, Shape olarak kullanılabilir          -> Generalization
+~~~
+? Bir `Document`, `Paragraph` nesnelerini değer olarak saklıyor ve belge silinince paragraflar da gidiyor. İlişki nedir?
+* Composition
+- Aggregation
+- Association
+- Dependency
+! Parçalar sahibiyle birlikte sona eriyor ve tek bir belgeye ait.

@@ -1,0 +1,146 @@
+# 2.1
+**Değişken**, adı ve tipi olan bir nesnedir. Tipi hiç değişmez, değeri değişebilir. İlk değer üç biçimde verilir: copy (`int age = 21;`), direct (`int age(21);`) ve list initialization (`int age{21};`). Dersin varsayılanı süslü parantezdir.
+- Bir adı kullanmadan önce bildirmek gerekir.
+- Süslü parantez, veri kaybettiren birçok dönüşümü reddeder.
+~~~run 6
+int age{21};
+double rate{4.5};
+bool active{true};
+std::cout << age << ' ' << rate << ' ' << active;
+~~~
+> 21 4.5 1
+? `int age{21};` hangi ilk değer verme biçimidir?
+* List initialization
+- Copy initialization
+- Direct initialization
+- Assignment
+! Süslü parantezli biçim list initialization'dır. `=` ile copy, `( )` ile direct olur.
+
+# 2.2
+**Narrowing**, bir değerin aralık veya hassasiyet kaybederek dönüşmesidir. `int count{3.7};` derlenmez, çünkü list initialization bu kaybı reddeder. Başlatılmamış yerel değişkenin değeri ise belirsizdir (indeterminate); onu okumak **undefined behavior** oluşturabilir.
+~~~run 8
+int age{0};          // değeri belli
+std::cout << age;
+// int age;          // belirsiz değer; okumak güvenli değil
+// int count{3.7};   // derlenmez: narrowing
+~~~
+> 0
+? `int count{3.7};` satırı ne yapar?
+* Derleme hatası verir
+- `count` değerini 3 yapar
+- `count` değerini 4 yapar
+- Çalışırken hata verir
+! Süslü parantez veri kaybettiren dönüşümü derleme sırasında yakalar. `int count = 3.7;` ise derlenir ve kesirli kısmı atar.
+
+# 2.3
+Bir ad, bildirildiği yerden bloğunun kapanan `}` işaretine kadar görünür (**block scope**). İçteki bir bildirim dıştaki aynı adı gizleyebilir; buna **shadowing** denir. Herkesin değiştirebildiği global değişkenler testi ve hata aramayı zorlaştırır.
+- İyi ad amacı anlatır: `roomWidth`.
+- Değişkeni ilk kullanıldığı yere yakın bildir.
+~~~run 11
+int age{18};               // namespace scope
+
+int main()
+{
+    int age{16};           // dıştaki age'i gizler
+    std::cout << age;
+}
+~~~
+> 16
+? Yukarıdaki programda `main` içinde `age` yazınca hangi değişken kullanılır?
+* `main` içindeki, yani 16
+- Global olan, yani 18
+- İkisi toplanır
+- Program derlenmez
+! En içteki bildirim kazanır. Global `age` yerinde durur, ama bu ad altında görünmez.
+
+# 2.4
+`std::cout <<` ekrana yazar, `std::cin >>` klavyeden okuduğu değeri tipli bir değişkene koyar. Slayttaki örnek, odanın enini ve boyunu okuyup alanını hesaplar.
+~~~run 12 <12 15
+std::cout << "Room width: ";
+int roomWidth{};
+std::cin >> roomWidth;
+
+std::cout << "Room length: ";
+int roomLength{};
+std::cin >> roomLength;
+
+int area{roomWidth * roomLength};
+std::cout << "Area: " << area << " square feet\n";
+~~~
+> Room width: Room length: Area: 180 square feet
+? Hangi satır kullanıcıdan değer okur?
+* `std::cin >> roomWidth;`
+- `std::cout << roomWidth;`
+- `std::cin << roomWidth;`
+- `int roomWidth{};`
+! Oklar verinin aktığı yönü gösterir: `cin >>` değişkene doğru, `cout <<` ekrana doğru.
+
+# 2.5
+Temel tipler: tam sayılar, karakter (`char`), `bool` ve ondalıklı sayılar (`float`, `double`, `long double`). `std::string` temel tip değildir; kütüphanenin class tipidir.
+- `'A'` tek karakterdir, `"A"` ise karakter dizisidir.
+- Ondalıklı sayılar yaklaşıktır: `0.1 + 0.2` tam olarak 0.3 olmayabilir.
+- `std::boolalpha`, bool değerleri 1/0 yerine true/false yazdırır.
+~~~run 17
+bool gameOver{false};
+char grade{'A'};
+double pi{3.141592653589793};
+std::cout << std::boolalpha << gameOver << ' ' << grade << ' ' << pi;
+~~~
+> false A 3.14159
+? Hangisi temel (fundamental) tip **değildir**?
+* `std::string`
+- `bool`
+- `char`
+- `double`
+! `std::string` kütüphanede tanımlı bir class'tır.
+
+# 2.6
+Her tip sınırlı bir aralık tutar. Signed bir `int` taşarsa **undefined behavior** oluşur; unsigned taşarsa değer başa döner. `sizeof` byte cinsinden boyutu, `std::numeric_limits<T>` ise tipin sınırlarını verir.
+- `sizeof(char)` her zaman 1'dir.
+- Tam genişlikler derleyiciye ve platforma bağlıdır.
+~~~run 18
+unsigned int x{UINT_MAX};
+++x;                       // başa döner
+std::cout << x << ' ' << sizeof(char);
+// int y{INT_MAX}; ++y;    // undefined behavior
+~~~
+> 0 1
+? `INT_MAX` değerindeki bir `int` bir artırılırsa ne olur?
+* Undefined behavior; güvenilecek bir sonuç yoktur
+- Her zaman 0 olur
+- Her zaman en küçük negatif sayı olur
+- Derleyici otomatik olarak `long long` yapar
+! Başa dönme kuralı unsigned tipler içindir. Signed taşmada taşınabilir bir sonuç varsayılamaz.
+
+# 2.7
+**Literal**, koda doğrudan yazılan değerdir ve yazımı tipini belirler: `12` int, `1.56` double, `'J'` char, `"Frank"` karakter dizisi, `true` bool. Son ek tipi değiştirir: `42u` unsigned, `42LL` long long, `3.14f` float.
+- Escape sequence özel karakter yazar: `\n` yeni satır, `\t` sekme, `\"` çift tırnak, `\\` ters bölü.
+~~~run 7
+std::cout << "Hello\tthere\nmy friend\n";
+~~~
+> Hello	there
+> my friend
+? `3.14f` literal'inin tipi nedir?
+* `float`
+- `double`
+- `long double`
+- `int`
+! Son ek yoksa ondalıklı literal double olur. `f` onu float, `L` ise long double yapar.
+
+# 2.8
+`const` nesne ilk değerini aldıktan sonra o ad üzerinden değiştirilemez; bu değer çalışırken hesaplanabilir. `constexpr` ise değerin derleme sırasında bilinmesini ister. `#define` makrosu yalnızca metin değiştirir: tipi ve scope'u yoktur.
+- Derleme zamanı sabitleri için `constexpr` seç.
+- const nesneye ilk değer vermek zorunludur.
+~~~frag 10
+#define PI 3.1415926                       // metin değiştirme, tip yok
+inline constexpr double pi{3.1415926};     // tipli, scope kurallarına uyar
+
+const int userLimit{readLimit()};          // değer çalışırken gelebilir
+constexpr int monthsInYear{12};            // derlerken bilinmeli
+~~~
+? `const int userLimit{readLimit()};` satırında neden `constexpr` yerine `const` var?
+* Değer çalışma anında hesaplanıyor
+- `int` tipi `constexpr` olamaz
+- `const` daha hızlı çalışır
+- `constexpr` değişkene ad verilemez
+! `constexpr` derleme anında bilinen bir değer ister. Burada `readLimit()` programın çalışmasını gerektiriyor.

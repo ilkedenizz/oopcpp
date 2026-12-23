@@ -1,0 +1,434 @@
+# 12.1
+**Polymorphism**: tek ad, çok biçim. Aynı çağrı farklı tiplerde farklı iş yapar. İki ailesi vardır: **compile-time (static)** overloading, operator overloading ve template'lerle; **run-time (dynamic)** ise virtual fonksiyonlarla olur.
+- Static'te sürümü derleyici, dynamic'te gerçek nesne seçer.
+~~~frag 6
+print(42);  print(3.14);       // static: derleyici seçer
+Animal& a = dog;  a.speak();   // dynamic: nesne seçer
+~~~
+? Hangisi run-time polymorphism örneğidir?
+* `Animal&` üzerinden virtual `speak()` çağrısı
+- `print(int)` ve `print(double)`
+- `maxOf<int>`
+- `Point + Point`
+! Diğer üçünde hangi fonksiyonun çalışacağı derleme sırasında bellidir.
+
+# 12.2
+**Subtyping**: base beklenen yerde derived kullanılabilir. Dog'dan Animal'a (yukarı) dönüşüm otomatik ve güvenlidir. Animal'dan Dog'a (aşağı) otomatik değildir, çünkü her hayvan köpek değildir.
+- `Animal a = dog;` derlenir, ama yalnızca Animal parçasını kopyalar (slicing).
+~~~run 8
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "...\n"; }
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Woof!\n"; }
+};
+void feed(const Animal& a) {        // Animal bekler
+    std::cout << "Feeding: ";
+    a.speak();
+}
+
+int main() {
+    Dog d;
+    feed(d);                        // Dog verebilirsin
+}
+~~~
+> Feeding: Woof!
+? `Dog& d = animal;` (animal, `Animal` tipinde) neden derlenmez?
+* Her Animal bir Dog değildir
+- Reference'lar sınıflarla kullanılamaz
+- Animal abstract'tır
+- `const` eksiktir
+! Aşağı doğru dönüşüm otomatik yapılmaz.
+
+# 12.3
+**Liskov Substitution Principle (LSP)**: kod bir Base ile çalışıyorsa, herhangi bir Derived verildiğinde de *doğru* çalışmalıdır. Bird `fly()` sözü verirse Penguin bu sözü tutamaz. Çözüm, sözü yalnızca tutabilecek sınıflara vermektir: `FlyingBird`.
+- Sor: Derived bütün sözleri tutabilir mi? Onun için özel denetim gerekiyor mu?
+~~~frag 10
+Bird       + eat()
+  FlyingBird  + fly()     <- Sparrow
+  Penguin     + swim()
+~~~
+? Penguin için `fly()` içinde "desteklenmiyor" yazdırmak neden kötü bir çözümdür?
+* Base'in sözünü bozar; `fly()` çağıran kod beklediğini alamaz
+- Derlenmez
+- Penguin'i abstract yapar
+- Programı yavaşlatır
+! Polymorphism yerine koymayı mümkün kılar; LSP bunun davranış olarak da doğru olmasını ister.
+
+# 12.4
+Aynı ifadenin iki tipi vardır. **Static type** kodda yazandır, derlerken bilinir ve değişmez. **Dynamic type** gerçek nesnenin tipidir, çalışırken bellidir ve değişebilir.
+`Animal* p` için `*p`'nin static tipi hep Animal'dır. `p = &dog;` sonrasında dynamic tipi Dog, `p = &cat;` sonrasında Cat olur.
+- Derleyici hangi fonksiyonların çağrılabileceğine static tipe bakarak karar verir: `Animal&` üzerinden `bark()` çağrılamaz.
+~~~run 12
+class Animal { public: virtual ~Animal() = default; virtual void speak() const { std::cout << "...\n"; } };
+class Dog : public Animal { public: void speak() const override { std::cout << "Woof!\n"; } };
+class Cat : public Animal { public: void speak() const override { std::cout << "Meow!\n"; } };
+
+int main() {
+    Dog d;
+    Cat c;
+    Animal* p = &d;
+    p->speak();
+    p = &c;             // static tip aynı, dynamic tip değişti
+    p->speak();
+}
+~~~
+> Woof!
+> Meow!
+? `Animal* p = &dog;` için `*p`'nin static ve dynamic tipi nedir?
+* Static: Animal, dynamic: Dog
+- Static: Dog, dynamic: Animal
+- İkisi de Dog
+- İkisi de Animal
+! Static tip yazdığın tip, dynamic tip gösterilen gerçek nesnedir.
+? `Animal& a = dog; a.bark();` (`bark` yalnızca Dog'da) ne olur?
+* Derlenmez: static tip Animal'da `bark()` yok
+- `Dog::bark` çalışır
+- Çalışırken hata verir
+- Hiçbir şey yapmaz
+! Çağrının geçerli olup olmadığını static tip belirler.
+
+# 12.5
+**Binding**, çağrının bir fonksiyon gövdesine bağlanmasıdır. **Static binding** derlerken static tipe, **dynamic binding** çalışırken dynamic tipe göre yapılır.
+Dynamic binding için iki koşul birlikte gerekir: **virtual fonksiyon** ve **reference veya pointer üzerinden çağrı**. Biri eksikse binding statiktir. Bu yüzden aynı reference üzerinden yapılan iki çağrı farklı kurala uyabilir.
+~~~run 15
+class Animal {
+public:
+    virtual ~Animal() = default;
+    void info() const { std::cout << "Animal::info\n"; }            // virtual değil
+    virtual void speak() const { std::cout << "Animal::speak\n"; }
+};
+class Dog : public Animal {
+public:
+    void info() const { std::cout << "Dog::info\n"; }
+    void speak() const override { std::cout << "Dog::speak\n"; }
+};
+
+int main() {
+    Dog d;
+    Animal& ref = d;
+    ref.info();        // static binding
+    ref.speak();       // dynamic binding
+}
+~~~
+> Animal::info
+> Dog::speak
+? Bu kod ne yazdırır?
+~~~ask
+class A {
+public:
+    void f() const { std::cout << "A::f "; }
+    virtual void g() const { std::cout << "A::g "; }
+};
+class B : public A {
+public:
+    void f() const { std::cout << "B::f "; }
+    void g() const override { std::cout << "B::g "; }
+};
+
+int main() {
+    B b;
+    A& r = b;
+    r.f();
+    r.g();
+}
+~~~
+* A::f B::g
+- B::f B::g
+- A::f A::g
+- B::f A::g
+! `f` virtual değildir ve static tipe (A) bakar. `g` virtual'dır ve nesneye (B) bakar.
+? `Animal a = d; a.speak();` (speak virtual, d bir Dog) hangi sürümü çalıştırır?
+* Animal'ınkini; `a` ayrı bir Animal kopyasıdır
+- Dog'unkini; speak virtual
+- İkisini de
+- Derlenmez
+! Reference veya pointer yok. Kopyanın Dog parçası da yok.
+
+# 12.6
+Dynamic binding'in arkasında genellikle iki parça vardır. **vtable**, virtual fonksiyonu olan her *sınıfın* fonksiyon tablosudur. **vptr**, her *nesnenin* içindeki, kendi sınıfının tablosunu gösteren gizli pointer'dır.
+- `ref.speak()`: vptr'ı izle, tabloda `speak`'i bul, çağır. Bedeli küçük bir ek aramadır.
+- Bu, derleyicilerin yaygın tekniğidir; standart yalnızca davranışı tanımlar.
+~~~frag 18
+Dog nesnesi  [vptr] ---> Dog'un vtable'ı: speak -> Dog::speak
+Cat nesnesi  [vptr] ---> Cat'in vtable'ı: speak -> Cat::speak
+~~~
+? vtable ve vptr için hangisi doğrudur?
+* Tablo sınıfa, gizli pointer nesneye aittir
+- İkisi de nesneye aittir
+- İkisi de sınıfa aittir
+- Tablo nesneye, pointer sınıfa aittir
+! Aynı sınıfın bütün nesneleri aynı tabloyu gösterir.
+
+# 12.7
+Derleyici overload seçerken şu sırayı izler: **tam eşleşme**, **promotion** (`char`'dan `int`'e, `float`'tan `double`'a), **standart dönüşüm**, **kullanıcı tanımlı dönüşüm**. Eşit derecede iyi iki aday varsa çağrı belirsizdir ve derlenmez.
+~~~run 21
+void print(int x)                { std::cout << "int: " << x << "\n"; }
+void print(double x)             { std::cout << "double: " << x << "\n"; }
+void print(const std::string& s) { std::cout << "string: " << s << "\n"; }
+
+int main() {
+    print(42);
+    print('A');        // promotion: char -> int
+    print(2.5f);       // promotion: float -> double
+    print("hello");    // kullanıcı tanımlı dönüşüm: string
+}
+~~~
+> int: 42
+> int: 65
+> double: 2.5
+> string: hello
+? `print('A')` neden `print(int)`'i seçer?
+* `char`'dan `int`'e promotion, `double`'a dönüşümden önce gelir
+- `'A'` zaten bir int'tir
+- İlk yazılan fonksiyon seçilir
+- `char` string'e dönüşemez
+! Bu yüzden harfin kendisi değil, sayısal karşılığı 65 yazılır.
+
+# 12.8
+Kendi sınıfın için `+`, `=`, `==`, `++` gibi operatörlere anlam verebilirsin. Anahtar fikir: **operatör bir fonksiyon çağrısıdır**. `o1 + o2`, `o1.operator+(o2)` demektir; soldaki nesne `this`, sağdaki parametredir.
+- `+` yeni bir nesne döndürür, `o1` ve `o2` değişmez.
+- `=` zincirlenebilsin diye `*this` döndürür. `==` `bool` döndürür.
+- `++x`: `operator++()`, yeni hâli. `x++`: `operator++(int)`, eski hâlin kopyası. `int` yalnızca ikisini ayırmaya yarar.
+- Parametreyi `const Vect&` alırsan kopya olmaz. Her operatör yüklenemez: `.` ve `.*` yüklenemez.
+~~~run 33
+class Vect {
+    int x, y;
+public:
+    Vect() : x(0), y(0) {}
+    Vect(int a, int b) : x(a), y(b) {}
+    Vect operator+(const Vect& r) {
+        Vect temp;
+        temp.x = x + r.x;
+        temp.y = y + r.y;
+        return temp;
+    }
+    bool operator==(const Vect& r) { return (x == r.x) && (y == r.y); }
+    Vect& operator++()   { x++; y++; return *this; }                      // prefix
+    Vect operator++(int) { Vect temp = *this; x++; y++; return temp; }    // postfix
+    void print() { std::cout << x << "/" << y << '\n'; }
+};
+
+int main() {
+    Vect o1(1, 2), o2(3, 4), o3;
+    o3 = o1 + o2;
+    o3.print();
+    Vect old = o1++;
+    old.print();
+    o1.print();
+}
+~~~
+> 4/6
+> 1/2
+> 2/3
+? `o1 + o2 + o3` derleyici tarafından nasıl gruplanır?
+* `(o1.operator+(o2)).operator+(o3)`
+- `o1.operator+(o2.operator+(o3))`
+- `operator+(o1, o2, o3)`
+- Belirsizdir, derlenmez
+! `+` soldan gruplanır. Slayt 31'deki açılım bunu ters gösteriyor; Hata Avı bölümünde ayrıntısı var.
+? `operator++(int)` içindeki `int` ne işe yarar?
+* Postfix'i prefix'ten ayırır; değeri kullanılmaz
+- Kaç artırılacağını söyler
+- Dönüş tipini belirler
+- Taşmayı önler
+! İki fonksiyonun parametre listesi farklı olsun diye konmuş bir işarettir.
+
+# 12.9
+**Function template**, tipi parametre yapar: kodu bir kez yazarsın, derleyici kullandığın her tip için bir sürüm üretir. `template <typename T>` ile `template <class T>` aynıdır.
+- `maxOf` yalnızca `>` işleminin anlamlı olduğu tiplerde çalışır.
+- `flex_max(3, 7.5)` derlenmez: T hem int hem double olamaz. Tipi açık yaz veya dönüştür.
+~~~run 42
+template <typename T>
+T maxOf(T a, T b) {
+    return (a > b) ? a : b;
+}
+
+int main() {
+    std::cout << maxOf(3, 7) << "\n";
+    std::cout << maxOf(2.5, 1.5) << "\n";
+    std::cout << maxOf(std::string("apple"), std::string("pear")) << "\n";
+    std::cout << maxOf<double>(3, 7.5);
+}
+~~~
+> 7
+> 2.5
+> pear
+> 7.5
+? Template'in sürümleri ne zaman üretilir?
+* Derleme sırasında, kullanılan her tip için
+- Çalışırken, ilk çağrıda
+- Program kurulurken
+- Yalnızca `int` için
+! Kaynakta tek fonksiyon vardır, derlenmiş kodda her tip için ayrı bir sürüm bulunur.
+
+# 12.10
+**Class template**, aynı fikri sınıflara uygular. `Stack<int>` ve `Stack<char>` aynı kalıptan üretilmiş iki ayrı tiptir. `std::vector<T>` de bir class template'tir.
+~~~run 49
+template <class T>
+class Stack {
+private:
+    T data[100];
+    int topIndex;
+public:
+    Stack() : topIndex(-1) {}
+    void push(T value) { data[++topIndex] = value; }
+    T pop() { return data[topIndex--]; }
+    bool empty() const { return topIndex == -1; }
+};
+
+int main() {
+    Stack<int> s1;
+    s1.push(10);
+    s1.push(20);
+    std::cout << s1.pop() << '\n';
+    Stack<char> s2;
+    s2.push('A');
+    s2.push('B');
+    std::cout << s2.pop();
+}
+~~~
+> 20
+> B
+? Yukarıdaki `Stack<int>`'te 20'den sonra bir kez daha `pop()` çağrılırsa ne döner?
+* 10
+- 20
+- 0
+- -1
+! Stack'te son giren ilk çıkar. 20 çıktıktan sonra tepede 10 vardır.
+
+# 12.11
+Farklı tiplerde **aynı iş** yapılacaksa template, tipe göre **farklı iş** yapılacaksa overloading kullan. Static polymorphism çalışma anında ek maliyet getirmez ve hataları erken yakalar.
+- Sınırı: bütün tipler derlerken bilinmelidir. Kullanıcının seçimine göre karar veremez ve Circle ile Rectangle'ı tek listede tutamaz.
+~~~frag 50
+class Foo { public: void run() const {} };
+
+void foo(int i)        { std::cout << "i = " << i << "\n"; }   // farklı iş:
+void foo(const Foo& f) { f.run(); }                            // overloading
+~~~
+? Gövdesi her tipte tamamen aynı olan bir `swap` yazacaksın. Hangisi uygundur?
+* Function template
+- Her tip için overload
+- Virtual fonksiyon
+- Abstract class
+! Aynı kodu her tip için elle kopyalamaya gerek kalmaz.
+
+# 12.12
+Dynamic polymorphism programı genişletmeyi kolaylaştırır. Tek bir `std::vector<Shape*>` farklı şekilleri tutar, tek döngü hepsini işler. Yeni sınıf eklenince döngü değişmez.
+Aynı fikir tasarımda: `Checkout` yalnızca `PaymentMethod` arayüzünü bilir; yeni ödeme türü Checkout'a dokunmadan eklenir.
+- **Open/closed**: genişlemeye açık, değişikliğe kapalı.
+~~~run 56
+class PaymentMethod {
+public:
+    virtual ~PaymentMethod() = default;
+    virtual bool pay(double amount) = 0;
+};
+class CreditCard : public PaymentMethod {
+public:
+    bool pay(double amount) override {
+        std::cout << "Paid " << amount << " TL by credit card\n";
+        return true;
+    }
+};
+class Checkout {
+public:
+    void complete(PaymentMethod& method, double total) {
+        if (method.pay(total)) { std::cout << "Order confirmed\n"; }
+    }
+};
+
+int main() {
+    Checkout checkout;
+    CreditCard card;
+    checkout.complete(card, 250);
+}
+~~~
+> Paid 250 TL by credit card
+> Order confirmed
+? `BankTransfer` adlı yeni bir ödeme türü eklemek için ne yapılır?
+* `PaymentMethod`'dan türeyen yeni bir sınıf yazılır
+- `Checkout::complete` içine `if` eklenir
+- `CreditCard` değiştirilir
+- `PaymentMethod`'a yeni fonksiyon eklenir
+! Eski kod değişmez, bu yüzden yeniden bozulma riski de doğmaz.
+
+# 12.13
+**Object slicing**: derived nesne base tipine **değerle** kopyalanınca derived parçası kesilir, geriye yalnızca base parçası kalır. Kod derlenir ve çalışır, ama yanlış sürüm çağrılır.
+Çözüm: polymorphic nesneleri `const Base&` veya `Base*` ile geçir.
+- Sık yapılan diğer hatalar: base'de `virtual` unutmak, imza uyuşmazlığı, virtual destructor olmaması, gerçek is-a olmadan inheritance.
+~~~run 58
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "...\n"; }
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Woof!\n"; }
+};
+void byValue(Animal a)            { a.speak(); }     // kopya
+void byReference(const Animal& a) { a.speak(); }     // gerçek nesne
+
+int main() {
+    Dog d;
+    byValue(d);
+    byReference(d);
+}
+~~~
+> ...
+> Woof!
+? Bu kod ne yazdırır?
+~~~ask
+void show(int)    { std::cout << "int "; }
+void show(double) { std::cout << "double "; }
+class Base {
+public:
+    virtual ~Base() = default;
+    virtual void who() const { std::cout << "Base "; }
+};
+class Derived : public Base {
+public:
+    void who() const override { std::cout << "Derived "; }
+};
+void byValue(Base b)      { b.who(); }
+void byRef(const Base& b) { b.who(); }
+
+int main() {
+    show('c');
+    Derived d;
+    byValue(d);
+    byRef(d);
+}
+~~~
+* int Base Derived
+- int Derived Derived
+- double Base Derived
+- int Base Base
+! `'c'` int'e promote edilir. `byValue` dilimlenmiş bir Base kopyası alır, `byRef` gerçek nesneyi görür.
+? Slicing neden fark edilmesi zor bir hatadır?
+* Kod derlenir ve çalışır; yalnızca davranış yanlıştır
+- Program hemen çöker
+- Derleyici her zaman hata verir
+- Yalnızca pointer kullanınca olur
+! Hatayı çıktıdan veya parametrenin `&` içermemesinden anlarsın.
+
+# 12.14
+**Overloading**: aynı ad, *farklı* parametreler; derlerken seçilir. **Overriding**: *aynı* imza, base ve derived sınıf; çalışırken seçilir.
+Seçim rehberi: Tip ancak çalışırken belliyse ve ortak bir base varsa **virtual**. Birkaç belirli tip varsa **overloading**. Kod her tip için aynıysa **template**.
+~~~frag 60
+                 Static                    Dynamic
+Karar anı        derlerken                 çalışırken
+Kim seçer        derleyici, static tip     gerçek nesne
+Araçlar          overload, template        virtual + & veya *
+Inheritance      gerekmez                  gerekir
+Hız              ek arama yok              küçük bir vtable araması
+~~~
+? Kullanıcı menüden şekil seçecek, sen `area()` çağıracaksın. Hangi araç gerekir?
+* Virtual fonksiyon ve base pointer/reference
+- Function template
+- Function overloading
+- Operator overloading
+! Tip derleme sırasında bilinmediği için seçimi çalışma anındaki nesne yapmalıdır.

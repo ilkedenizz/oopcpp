@@ -1,0 +1,353 @@
+# 7.1
+Her nesnenin bir değeri ve bellekte bir adresi vardır. **Pointer**, başka bir nesnenin adresini tutan değişkendir. İfadede `&score` adresi alır, `*p` ise adresin gösterdiği nesneye ulaşır (**dereference**).
+Karışıklığın kaynağı, sembollerin yerine göre anlam değiştirmesidir: `int* p{&x};` bildiriminde `*` "p bir pointer" demektir. `*p = 7;` ifadesinde ise "p'nin gösterdiği int" demektir.
+- `p` ile `&score` eşittir. `&p` ise pointer'ın kendi adresidir.
+- `*p`'ye yazmak asıl nesneyi değiştirir; pointer aynı yeri göstermeye devam eder.
+~~~run 12
+int score{100};
+int* p{&score};
+int copy{*p};        // değer kopyalandı
+*p = 200;            // score değişti
+std::cout << score << ' ' << *p << ' ' << copy << ' ' << (p == &score);
+~~~
+> 200 200 100 1
+? `int score{10}; int* p{&score};` sonrasında `*p` nedir?
+* 10
+- `score`'un adresi
+- `p`'nin adresi
+- Yeni bir `int` nesnesi
+! `p` adresi, `*p` o adresteki nesneyi verir. Yeni nesne oluşmaz.
+? `int& r{x};` satırındaki `&` ne anlama gelir?
+* `r`, bir int reference'ıdır
+- `x`'in adresi alınıyor
+- `r` bir pointer'dır
+- Mantıksal VE işlemi yapılıyor
+! Bildirimde `&` reference, ifadede ise adres alma anlamına gelir.
+
+# 7.2
+`p = &b;` pointer'ı başka bir nesneye yönlendirir. `*p = 99;` gösterilen nesnenin değerini değiştirir. Bir pointer'ı kopyalamak aynı nesneye ikinci bir yol açar; nesne kopyalanmaz.
+- Pointer'ın tipi, hedefin tipini anlatır: `int*` bir `double`'ı gösteremez.
+- `p`'yi başka yere yönlendirmek, kopyası `q`'yu etkilemez.
+~~~run 23
+int a{4};
+int b{9};
+int* p{&a};
+int* q{p};
+*p = 6;
+p = &b;
+*q = 7;
+std::cout << a << ' ' << b << ' ' << *p << ' ' << *q;
+~~~
+> 7 9 9 7
+? Bu kod ne yazdırır?
+~~~ask
+int a{10};
+int b{20};
+int* p{&a};
+p = &b;
+*p = 99;
+std::cout << a << ' ' << b;
+~~~
+* 10 99
+- 99 20
+- 99 99
+- 10 20
+! Önce `p` yön değiştirir, sonra yeni hedefi olan `b` değişir. `a`'ya dokunulmaz.
+
+# 7.3
+`nullptr` bilinçli bir "hedef yok" durumudur. **Wild pointer** hiç başlatılmamıştır; değerini okumak bile güvenli değildir. **Dangling pointer** ise artık yaşamayan bir nesneyi gösterir.
+Asıl tuzak şudur: `p != nullptr` denetimi yalnızca null durumunu yakalar. Dangling pointer null değildir, ama yine de geçersizdir.
+- Pointer'ı ya yaşayan bir nesneyle ya da `nullptr` ile başlat.
+- Yerel nesne bloğu bitince ölür; pointer onu yaşatmaz.
+- `delete` sonrasında diğer kopyalar eski adresi tutmaya devam eder.
+~~~frag 21
+int* p{nullptr};
+{
+    int local{10};
+    p = &local;
+}                        // local'in ömrü burada biter
+// std::cout << *p;      // geçersiz: p null değil ama dangling
+~~~
+? Bir pointer null değilse güvenle dereference edilebilir mi?
+* Hayır; gösterdiği nesne ölmüş olabilir
+- Evet, null değilse her zaman geçerlidir
+- Evet, ama yalnızca okumak için
+- Hayır; pointer'lar hiç dereference edilemez
+! Dereference'tan önce dört şey gerekir: başlatılmış olmak, nesnenin yaşaması, sınır içinde olmak ve erişim izni.
+? `int* bad;` (yerel) ile `int* empty{nullptr};` arasındaki fark nedir?
+* `empty`'nin durumu bellidir, `bad`'in değeri belirsizdir
+- İkisi de null pointer'dır
+- `bad` 0 adresini gösterir
+- `empty` derlenmez
+! Başlatılmamış yerel pointer null değildir. Değerini yazdırmak veya karşılaştırmak da güvenli değildir.
+
+# 7.4
+Pointer `std::string` ve `std::vector` gibi nesneleri de gösterebilir. Üyeye `(*p).size()` ya da daha okunur biçimiyle `p->size()` diye ulaşılır.
+- Parantez şarttır: `*p.size()` önce `p.size()` olarak gruplanır.
+- `for (const auto& name : *p)` gösterilen koleksiyonu gezer.
+~~~run 25
+std::vector<std::string> names{"Larry", "Moe", "Curly"};
+auto* p{&names};
+std::cout << (*p).at(0) << ' ' << p->at(1) << ' ' << p->size();
+~~~
+> Larry Moe 3
+? `p->at(1)` hangisiyle aynıdır?
+* `(*p).at(1)`
+- `*p.at(1)`
+- `p.at(1)`
+- `*(p + 1)`
+! Ok, dereference ile üye erişimini birleştirir.
+
+# 7.5
+**Reference**, var olan bir nesnenin ikinci adıdır. İlk değer verildiğinde bağlanır ve bir daha başka nesneye bağlanamaz. `r = b;` yeniden bağlamaz; `b`'nin değerini asıl nesneye atar.
+- Pointer başka nesneyi seçebilir ve `nullptr` olabilir; reference olamaz.
+- İkisi de dangling olabilir.
+- `const int& r` yalnızca `r` üzerinden değişikliği engeller; asıl ad değiştirebilir.
+~~~run 27
+int a{10};
+int b{20};
+int& r{a};
+r = b;            // a'ya 20 atar
+r = 30;           // a'ya 30 atar
+std::cout << a << ' ' << b;
+~~~
+> 30 20
+? `int& r{a};` sonrasında `r = b;` ne yapar?
+* `a`'ya `b`'nin değerini atar
+- `r`'yi `b`'ye bağlar
+- `b`'ye `a`'nın değerini atar
+- Derlenmez
+! Reference bağlandıktan sonra her kullanım asıl nesneye gider.
+
+# 7.6
+Pointer parametre, adresin kopyasını alır. `*p` ile çağıranın nesnesi değişir, ama `p = other;` yalnızca yerel kopyayı değiştirir. Nesne zorunluysa reference, "nesne yok" mümkünse pointer kullan.
+- Pointer alan fonksiyon, `nullptr` gelirse ne yapacağını belirlemelidir.
+- Yalnızca okuyacaksan `const` ekle.
+~~~run 31
+void byValue(int n) { ++n; }
+void byPointer(int* p) {
+    if (p != nullptr) { ++(*p); }
+}
+void byReference(int& r) { ++r; }
+
+int main() {
+    int x{10};
+    byValue(x);         // 10
+    byPointer(&x);      // 11
+    byReference(x);     // 12
+    std::cout << x;
+}
+~~~
+> 12
+? Bu kod ne yazdırır?
+~~~ask
+void selectOther(int* p, int* other) { p = other; }
+
+int main() {
+    int a{10};
+    int b{20};
+    int* selected{&a};
+    selectOther(selected, &b);
+    std::cout << *selected;
+}
+~~~
+* 10
+- 20
+- Bir adres
+- Tanımsız
+! `p`, `selected`'ın kopyasıdır. Kopyayı yönlendirmek çağıranın pointer'ını değiştirmez.
+
+# 7.7
+Bir pointer bildiriminde iki ayrı izin vardır: hedefi değiştirmek (`*p = 9`) ve başka hedef seçmek (`p = &y`). `const` bunlardan hangisini kapattığını yerinden belli eder.
+Okuma yöntemi: addan başla, sola doğru git. `const int* const scorePtr`: "scorePtr, const bir pointer'dır; const int'i gösterir."
+- `const int* p`: const, `*`'ın solunda. Hedef p üzerinden değişmez, p yön değiştirebilir.
+- `int* const p`: const, `*`'ın sağında. p yön değiştiremez, hedef değişebilir.
+- `const int* const p`: ikisi de kapalı.
+~~~run 5
+int high{100};
+int low{40};
+const int* p{&high};     // *p = 90; derlenmez
+high = 90;               // asıl ad üzerinden serbest
+std::cout << *p << ' ';
+p = &low;                // yön değiştirmek serbest
+std::cout << *p << ' ';
+
+int* const q{&high};     // q = &low; derlenmez
+*q = 5;                  // hedefi değiştirmek serbest
+std::cout << high;
+~~~
+> 90 40 5
+? `const int* p{&x};` için hangisi derlenir?
+* `p = &y;`
+- `*p = 9;`
+- `++(*p);`
+- Hiçbiri
+! `const`, `*`'ın solunda olduğu için hedefi korur. Pointer'ın kendisi serbesttir.
+? "Hep aynı nesneyi göstersin ama değeri değiştirebileyim" diyorsan hangisini yazarsın?
+* `int* const p{&x};`
+- `const int* p{&x};`
+- `const int* const p{&x};`
+- `int* p{&x};`
+! `*`'tan sonraki `const` pointer'ı sabitler. Düz `int*` ise başka nesneye yönlendirilebilir.
+
+# 7.8
+Range-based for'da `auto name` her elemanın kopyasını alır. `auto&` asıl elemanı verir ve değiştirebilir. `const auto&` ise kopyasız ve salt okunurdur.
+- Kopyayı değiştirmek koleksiyonu değiştirmez.
+~~~run 19
+std::vector<int> v{1, 2, 3};
+for (auto n : v)  { n *= 10; }     // kopya: v değişmez
+std::cout << v[0] << ' ';
+for (auto& n : v) { n *= 10; }     // asıl eleman
+std::cout << v[0];
+~~~
+> 1 10
+? Uzun string'lerden oluşan bir vector'ü yalnızca yazdıracaksın. Hangisi uygundur?
+* `for (const auto& name : names)`
+- `for (auto name : names)`
+- `for (auto& name : names)`
+- `for (int name : names)`
+! Kopya yapmaz ve elemanı değiştirmeyeceğini belirtir.
+
+# 7.9
+Array adı birçok ifadede ilk elemanın adresine dönüşür. `p + 1` bir byte değil, **bir eleman** ilerler. Bu yüzden `p[i]` ile `*(p + i)` aynı şeydir.
+Son elemanın bir sonrası (`a + 3`, üç elemanda) geçerli bir **sınır adresidir**. Karşılaştırmada kullanılır, ama okunamaz.
+- Array ve pointer farklı tiplerdir: `sizeof(a)` tüm array'i, `sizeof(p)` yalnızca pointer'ı ölçer.
+- Pointer kaç eleman olduğunu bilmez.
+- Aynı array içindeki iki pointer'ın farkı eleman sayısıdır (`std::ptrdiff_t`).
+- Döngüde önce sınırı denetle, sonra oku.
+~~~run 39
+int scores[]{100, 95, 89};
+int* current{scores};
+int* end{scores + 3};
+while (current != end) {
+    std::cout << *current << ' ';
+    ++current;
+}
+std::cout << *(scores + 1) << ' ' << (end - scores);
+~~~
+> 100 95 89 95 3
+? `int a[]{10, 20, 30};` için `*(a + 3)` neden hatalıdır?
+* `a + 3` sınır adresidir, orada eleman yoktur
+- Array'e sayı eklenemez
+- Sonuç 30'dur, hata yoktur
+- `a` bir pointer olmadığı için derlenmez
+! Adresi oluşturmak ve karşılaştırmak geçerlidir. Okumak undefined behavior'dır.
+? `p` bir `int*` ve 1000 adresini tutuyor. `sizeof(int)` 4 ise `p + 1` hangi adrestir?
+* 1004
+- 1001
+- 1008
+- 1000
+! Adım, tipin boyutu kadardır. `p + 1` bir sonraki `int`'e gider. (1000 yalnızca örnek bir sayıdır.)
+
+# 7.10
+`*p++` pointer'ı, `(*p)++` ise değeri artırır. `p == q` aynı nesneyi mi gösteriyorlar diye, `*p == *q` değerleri eşit mi diye sorar. `char*` yazdırılınca adres değil, metin çıkar.
+- `*p++` önce eski konumdaki değeri verir, sonra pointer ilerler.
+- Metnin sonunu `'\0'` belirler; bu `nullptr` ile aynı şey değildir.
+- Başlangıçta okuma ve artırmayı ayrı satırlara yaz.
+~~~run 41
+int a[]{10, 20, 30};
+int* p{a};
+int x{*p++};        // x = 10, p artık a[1]'de
+int y{(*p)++};      // y = 20, a[1] = 21
+std::cout << x << ' ' << y << ' ' << a[1] << '\n';
+
+char name[]{"Frank"};
+char* c{name};
+std::cout << c << ' ' << *c;
+~~~
+> 10 20 21
+> Frank F
+? İki ayrı `std::string` nesnesi de "Frank" içeriyor; `p` birini, `q` diğerini gösteriyor. Hangisi doğru?
+* `p == q` false, `*p == *q` true
+- İkisi de true
+- İkisi de false
+- `p == q` true, `*p == *q` false
+! Farklı nesneler eşit değer taşıyabilir. Pointer karşılaştırması kimliğe bakar.
+
+# 7.11
+`new` ile oluşan nesne, bloğun sonunda ölmez; `delete` edilene kadar yaşar. Pointer yerel olabilir, ama gösterdiği nesne ondan bağımsızdır.
+Kural: her `new` için tam bir `delete`, her `new[]` için tam bir `delete[]`.
+- **Memory leak**: tek adresi kaybedersen nesneyi artık silemezsin. `p = nullptr;` nesneyi silmez.
+- **Double delete**: aynı nesneyi iki kez silmek geçersizdir.
+- `delete p;` sonrasında `p` kendiliğinden `nullptr` olmaz.
+- `delete` null pointer'da zararsızdır.
+~~~run 49
+int* p{new int{10}};      // ayır ve başlat
+*p += 5;                  // kullan
+std::cout << *p << ' ';
+delete p;                 // int'in ömrü biter
+p = nullptr;              // pointer'ı temizle
+
+double* values{new double[3]{}};
+values[0] = 21.5;
+std::cout << values[0] << ' ' << values[1];
+delete[] values;          // array için delete[]
+~~~
+> 15 21.5 0
+? `int* p{new int{10}}; p = nullptr;` sonrasında ne olur?
+* Memory leak: int yaşar, ama adresi kaybolmuştur
+- int otomatik silinir
+- Program çalışırken hata verir
+- `delete p;` yazınca int silinir
+! Null pointer'da `delete` hiçbir şey yapmaz. Asıl nesneye giden yol kalmamıştır.
+? `int* owner{new int{10}}; int* observer{owner}; delete owner; owner = nullptr;` sonrasında `observer` için hangisi doğru?
+* Dangling'dir; kullanılamaz ve silinemez
+- O da `nullptr` olur
+- Hâlâ 10 değerini güvenle okur
+- `delete observer;` belleği temizler
+! İki pointer aynı nesneyi gösteriyordu ve nesne öldü. Birini temizlemek diğerini güncellemez.
+
+# 7.12
+Bir fonksiyondan pointer döndürmek ancak gösterilen nesne fonksiyondan sonra da yaşıyorsa güvenlidir. Pointer'ın tipi sahipliği söylemez; kimin sileceğini belgelemek gerekir.
+- **Ödünç alınmış**: çağıranın nesnesini gösteriyor. Güvenli (`larger`).
+- **Dinamik**: `new` ile oluşturuldu. Yaşar, ama silmek artık çağıranın işidir (`createArray`).
+- **Yerel**: `return &local;` dangling pointer üretir. Hatalı (`badResult`).
+~~~run 4
+int* createArray(std::size_t count, int initial) {
+    int* data{new int[count]};
+    for (std::size_t i{0}; i < count; ++i) {
+        data[i] = initial;
+    }
+    return data;               // array yaşamaya devam eder
+}
+
+int main() {
+    int* values{createArray(4, 7)};
+    std::cout << values[0] << ' ' << values[3];
+    delete[] values;           // sorumluluk çağıranda
+    values = nullptr;
+}
+~~~
+> 7 7
+? `int* f() { int local{42}; return &local; }` neden hatalıdır?
+* `local` fonksiyon bitince ölür, adres dangling olur
+- Fonksiyonlar `int*` döndüremez
+- `local` silinmediği için memory leak olur
+- Değer kopyalandığı için 0 döner
+! Adresin null olmaması onu geçerli yapmaz; orada yaşayan bir `int` kalmamıştır.
+? `createArray` ile alınan array'i kim silmelidir?
+* Çağıran, tam bir kez `delete[]` ile
+- `createArray`, dönmeden önce
+- Kimse; program otomatik siler
+- Çağıran, `delete` ile
+! Sahiplik dönüşle birlikte çağırana geçer. `new[]` ile alınan bellek `delete[]` ister.
+
+# 7.13
+`new` bellek bulamazsa normalde `nullptr` döndürmez; `std::bad_alloc` fırlatır. **RAII** (Resource Acquisition Is Initialization), sonraki işlemler exception fırlattığında oluşan sızıntıları önler.
+- Slaytlarda RAII'den yalnızca bu cümle ve açılımı geçiyor; ayrı bir anlatımı yok.
+~~~frag 10
+try {
+    int* data{new int[count]};
+    // data'yı kullan
+    delete[] data;
+}
+catch (const std::bad_alloc& error) {
+    std::cerr << error.what();
+}
+~~~
+? Sıradan `new` yeterli bellek bulamazsa ne yapar?
+* `std::bad_alloc` fırlatır
+- `nullptr` döndürür
+- Belirsiz bir adres döndürür
+- 0 değerli bir nesne oluşturur
+! Bu yüzden `new` sonucunu null diye denetlemek, sıradan `new` için işe yaramaz.

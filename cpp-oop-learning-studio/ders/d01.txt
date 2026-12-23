@@ -1,0 +1,236 @@
+# 1.1
+= Bilgisayar C++ bilmez; yazdığın metni **compiler** (derleyici) makine komutlarına çevirir. Derleyici metni önce kelimelerine ayırır. Her kelimenin bir görevi vardır.
+= Bazı kelimeleri dil kendisi ayırmıştır, anlamlarını değiştiremezsin: `int`, `return`. Bunlar **keyword**. Bazılarını sen uydurursun: `score`, `roomWidth`. Bunlar **identifier**. Kalanlar işlem yapan işaretler (**operatör**) ve cümleyi düzenleyen işaretlerdir (**noktalama**).
+= Neden katı kurallar var? Derleyici tahmin etmez. `2score` yazarsan bunun bir sayı mı yoksa ad mı olduğunu bilemez. Bu yüzden ad rakamla başlayamaz.
+~ Bir yemek tarifi düşün. "Karıştır", "pişir" herkes için aynı anlama gelen fiillerdir (keyword). Kaseye taktığın "sos" adı sana aittir (identifier). Nokta ve virgül de adımları ayırır (noktalama).
+: int favoriteNumber | `int` bir keyword: "tam sayı tutacağım". `favoriteNumber` senin verdiğin ad. `{42}` ilk değer. `;` cümlenin bittiğini söyler.
+: // int | `//` ile başlayan her şey yorumdur. Derleyici yok sayar, yalnızca insanlar okur.
+h Üç kuralı sırayla dene: rakamla başlıyor mu, tire veya boşluk var mı, C++'ın ayırdığı bir kelime mi?
++ Bir satırı derleyicinin gözüyle oku. `int total{5 + 3};` şöyle parçalanır: `int` (keyword), `total` (identifier), `{` (noktalama), `5` (değer), `+` (operatör), `3` (değer), `}` ve `;` (noktalama). Boşlukların çoğu yalnızca okumayı kolaylaştırır; `total` ile `Total` ise iki ayrı addır.
+~~~run
+int total{5 + 3};
+int Total{100};
+std::cout << total << ' ' << Total;
+~~~
+> 8 100
+@soru `int score{10};` satırındaki identifier hangisidir? Yalnızca adı yaz.
+% score
+! `int` keyword'dür, `score` ise bizim verdiğimiz ad.
+@duzelt Ad kurallarını bozan değişken yüzünden bu program derlenmiyor. Adı `score2` yap.
+~~~
+//? geçersiz adı düzelt
+//- int 2score{7};
+//- std::cout << 2score;
+int score2{7};
+std::cout << score2;
+//.
+~~~
+> 7
+i Rakam adın sonunda olabilir, başında olamaz. Ad iki satırda da geçiyor.
+@kod Yaşını tutan `age` (değeri 20) ve doğum yılını tutan `birthYear` (değeri 2006) adlı iki `int` tanımla.
+~~~
+//? iki int değişken tanımla
+int age{20};
+int birthYear{2006};
+//.
+std::cout << age << ' ' << birthYear;
+~~~
+> 20 2006
+i Kalıp şudur: `tip ad{değer};`
+# 1.2
+= Bilgisayar bir programı başlatırken "nereden başlayacağım?" diye sorar. C++'ta cevap hep aynıdır: `main()`. Dosyada kaç satır olursa olsun çalışma `main` içindeki ilk satırdan başlar ve yukarıdan aşağı iner.
+= Program bitince onu başlatana bir sayı bırakır. `return 0;` "her şey yolunda" demektir. Sıfırdan farklı bir sayı "bir sorun oldu" anlamına gelir. Bu sayı ekrana yazılmaz.
+~ `main` bir binanın ana kapısıdır. Bina ne kadar büyük olursa olsun içeri oradan girersin. `return 0` ise çıkarken danışmaya "sorun yok" demek gibidir.
+: #include | Ekrana yazma araçlarını programa ekler. Ayrıntısı bir sonraki konuda.
+: int main() | Başlangıç noktası. Başındaki `int`, sonunda bir tam sayı bırakılacağını söyler.
+: { | Süslü parantez `main`'in gövdesini açar. Komutlar bu parantezlerin arasında durur.
+: std::cout | `std::cout` ekranı temsil eder. `<<` sağdaki metni ekrana gönderir. `\n` alt satıra geçirir.
+: return 0 | Başarıyla bitti bilgisini bırakır ve programı sonlandırır.
+: } | Gövde burada biter.
+h Bu sayı ekrana yazılmaz, programı başlatana bırakılır. 0 "sorun yok" demekse?
++ Sıranın önemini görmek için iki yazdırma koyalım. Hangisi önce yazılmışsa önce o çalışır. `return`'den sonraki satıra ise hiç gelinmez.
+~~~run
+#include <iostream>
+int main()
+{
+    std::cout << "once\n";
+    std::cout << "sonra\n";
+    return 0;
+    std::cout << "asla\n";
+}
+~~~
+> once
+> sonra
+@soru Bu program ekrana ne yazar?
+~~~
+std::cout << "A";
+std::cout << "B";
+return 0;
+std::cout << "C";
+~~~
+% AB
+! `return` programı bitirir. C satırına hiç gelinmez.
+@kod Ekrana ilk satırda `Merhaba`, ikinci satırda `C++` yazdır.
+~~~
+//? iki satır yazdır
+std::cout << "Merhaba\n";
+std::cout << "C++\n";
+//.
+~~~
+> Merhaba
+> C++
+i Alt satıra geçmek için metnin sonuna `\n` koy.
+@duzelt Bu programda iki yazım hatası var: biri eksik bir işaret, biri büyük-küçük harf. İkisini de düzelt.
+~~~
+//? iki hatayı düzelt
+//- std::cout << "Basladi\n"
+//- std::Cout << "Bitti\n";
+std::cout << "Basladi\n";
+std::cout << "Bitti\n";
+//.
+~~~
+> Basladi
+> Bitti
+i Her komut `;` ile biter. C++ için `Cout` ile `cout` aynı ad değildir.
+# 1.3
+= C++ dilinin kendisi ekrana nasıl yazılacağını bilmez. Bu iş hazır bir kütüphanededir. `#include <iostream>` "bu kütüphanenin tanıtım sayfasını dosyama ekle" demektir. Eklemezsen derleyici `std::cout` adını hiç duymamış olur.
+= Bunu derleyiciden önce çalışan **preprocessor** yapar. `#` ile başlayan satırları okur ve metni hazırlar. Derleyici ancak ondan sonra işe başlar.
+~ Yemek yapmaya başlamadan önce malzemeleri tezgâha dizmek gibidir. Malzemeyi dizen kişi yemek yapmaz; yalnızca aşçının işe başlayabilmesini sağlar.
+: #include | Preprocessor bu satırı `iostream` başlığının içeriğiyle değiştirir. Sonunda `;` yoktur, çünkü bu bir C++ cümlesi değildir.
+h `#` ile başlayan satırlar, derleyici çalışmadan önce işlenir. Bunu kim yapıyordu?
++ Hangi aracın hangi başlıktan geldiğini eşleştir: `std::cout` için `<iostream>`, `std::string` için `<string>`, `std::vector` için `<vector>`. Bir araç kullanıyorsan başlığını da eklersin.
+~~~run
+#include <iostream>
+#include <string>
+int main() {
+    std::string name{"Ada"};
+    std::cout << name;
+}
+~~~
+> Ada
+@soru `std::vector` kullanmak için hangi başlığı eklersin? Açılı parantezin içindeki adı yaz.
+% vector
+! `#include <vector>` satırı `std::vector` bildirimini getirir.
+@duzelt Bu program `std::cout` adını tanımıyor. Eksik satırı ekle.
+~~~
+//? eksik include satırını ekle
+#include <iostream>
+//.
+int main() {
+    std::cout << "Hazir";
+}
+~~~
+> Hazir
+i `std::cout` hangi başlıkta bildiriliyordu?
+@kod Hem metin hem ekran kullanan bir program yaz: gereken iki başlığı ekle ve `city` adlı `std::string` değişkenini yazdır.
+~~~
+//? iki başlığı ekle
+#include <iostream>
+#include <string>
+//.
+int main() {
+    std::string city{"Istanbul"};
+//? city'yi yazdır
+    std::cout << city;
+//.
+}
+~~~
+> Istanbul
+i `#include` satırlarının sonuna `;` konmaz.
+# 1.4
+= Bazı programlara çalıştırılırken bilgi verilir. Örneğin `kopyala.exe eski.txt yeni.txt` yazınca program iki dosya adını almalıdır. Bu bilgiler `main`'e iki parametreyle gelir.
+= `argc` kaç parça geldiğini söyler. `argv` ise o parçaların kendisidir. İlk parça genellikle programın adıdır; bu yüzden iki ek bilgi verdiğinde `argc` 3 olur.
+= `char* argv[]` yazımı şimdi tuhaf gelebilir. Array'i 3.1'de, pointer'ı 7.1'de öğreneceksin. O zamana kadar "metinler listesi" diye oku.
+~ Bir kargo paketi teslim aldığını düşün. `argc` "3 paket geldi" yazan teslim fişidir, `argv` ise paketlerin kendisidir.
+: int main(int argc | `main` bu kez iki bilgi alır: sayı (`argc`) ve metinlerin listesi (`argv`).
+: program body | Gelen bilgiler burada kullanılır.
+: Örnek çağrı | Bu komutta üç parça var: `app.exe`, `input.txt`, `25`. Hepsi metin olarak gelir, 25 bile.
+h Adın başındaki c harfi "count" kelimesinden gelir.
++ Aynı fikri `main` dışında, sıradan bir fonksiyonla görelim: bir sayı ve bir metin listesi veriyoruz, fonksiyon listeyi sayı kadar geziyor. Programı başlatan sistem de `main`'e tam olarak bunu yapar.
+~~~run
+void show(int count, const char* words[]) {
+    for (int i{0}; i < count; ++i) {
+        std::cout << i << ": " << words[i] << '\n';
+    }
+}
+int main() {
+    const char* words[]{"app.exe", "input.txt", "25"};
+    show(3, words);
+}
+~~~
+> 0: app.exe
+> 1: input.txt
+> 2: 25
+@soru `app.exe input.txt 25` komutunda `argc` kaçtır?
+% 3
+! Program adı da sayılır: `app.exe`, `input.txt` ve `25`.
+@kod `words` listesindeki son metni yazdır. `count` kaç metin olduğunu söylüyor.
+~~~
+int main() {
+    int count{3};
+    const char* words[]{"app.exe", "input.txt", "25"};
+//? son elemanı yazdır
+    std::cout << words[count - 1];
+//.
+}
+~~~
+> 25
+i Sayma 0'dan başlar. 3 elemanda son sıra numarası kaçtır?
+@kod Program adını atla; yalnızca kullanıcının verdiği metinleri aralarına boşluk koyarak yazdır.
+~~~
+int main() {
+    int count{3};
+    const char* words[]{"app.exe", "input.txt", "25"};
+//? 1. sıradan başlayan bir döngü yaz
+    for (int i{1}; i < count; ++i) {
+        std::cout << words[i] << ' ';
+    }
+//.
+}
+~~~
+> input.txt 25
+i Program adı 0. sıradadır, döngüyü 1'den başlat. Döngüleri 5.4'te ayrıntılı göreceksin.
+# 1.5
+= Binlerce kişi C++ kütüphanesi yazar ve birçoğu aynı adı seçer: `count`, `list`, `print`. İki `print` aynı programda buluşunca derleyici hangisini istediğini bilemez.
+= Çözüm adlara soyadı vermektir. **Namespace** bu soyadıdır. `std::cout`, "`std` ailesinden `cout`" demektir. Aradaki `::` işaretine **scope resolution operator** denir.
+= `using namespace std;` "soyadını yazmayacağım, hep std varsay" demektir. Kısa yazdırır, ama ad çakışması yine mümkün olur.
+~ Sınıfta iki Ayşe varsa "Ayşe Kaya" dersin. `std::` da adın soyadıdır.
+: int value{42} | 42 değerli bir değişken. Bu ad bizim; bir namespace'e ait değil.
+: std::cout | `cout` adının standart kütüphaneden (`std`) geldiğini açıkça söylüyoruz.
+h Header başka dosyalara kopyalanır. İçindeki `using` satırına ne olur?
++ Kendi namespace'imizi yazınca mantık daha net görünür. Aynı ad iki kez var, ama soyadları farklı olduğu için karışmıyor.
+~~~run
+namespace okul { int kod{211}; }
+namespace ev   { int kod{34}; }
+int main() {
+    std::cout << okul::kod << ' ' << ev::kod;
+}
+~~~
+> 211 34
+@soru `std::cout` yazımındaki `::` işaretinin adı nedir? (İngilizce, üç kelime)
+% scope resolution operator
+! Adın hangi kapsamdan (scope) geldiğini gösterir.
+@duzelt Bu programda `cout`'un nereden geldiği belirtilmemiş. `using` eklemeden düzelt.
+~~~
+int main() {
+//? cout'un namespace'ini yaz
+//-     cout << 10;
+    std::cout << 10;
+//.
+}
+~~~
+> 10
+i Adın önüne ailesini ve `::` işaretini yaz.
+@kod `game` adlı bir namespace içinde değeri 3 olan `lives` değişkenini tanımla.
+~~~
+//? namespace ve içindeki değişken
+namespace game {
+    int lives{3};
+}
+//.
+int main() {
+    std::cout << game::lives;
+}
+~~~
+> 3
+i `namespace ad { ... }` kalıbını kullan; içine sıradan bir değişken tanımı yaz.

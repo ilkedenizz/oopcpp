@@ -1,0 +1,1081 @@
+# 8.1
+= Şimdiye kadar veri bir yerde, onu kullanan fonksiyonlar başka yerdeydi. `balance` adlı bir değişkenin olsun: programın her yerinden, yanlışlıkla bile değiştirilebilir. Kimin değiştirdiğini bulmak zordur. Bu yaklaşım **prosedürel**dir.
+= **Nesne yönelimli** yaklaşımda veri ile onu değiştirebilen işlemler tek bir pakete girer. Dışarıdaki kod bakiyeyi kendisi hesaplamaz; hesaba "2500 yatır" der ve nasıl yapılacağını hesap bilir.
+= Fark söz diziminde değil, sorumluluktadır: "bu veriden kim sorumlu?" sorusunun tek bir cevabı olur.
+~ Prosedürel: herkes bankanın kasasına girip parayı kendisi sayar. Nesne yönelimli: gişeye istek söylersin, kasaya yalnızca görevli dokunur.
+: deposit(balance, 2500) | Veri dışarıda; fonksiyona veriyi biz götürüyoruz.
+: savings.deposit(2500) | Nesneden iş istiyoruz; veri onun içinde.
+h `savings.deposit(...)` satırında veri nerede duruyor, işlem nerede?
++ Aynı işi iki yolla yazalım. Sonuç aynı, ama ikincisinde `amount`'a dışarıdan dokunulamaz. (Class yazımının ayrıntısı 8.3 ve 8.4'te.)
+~~~run
+void add(int& amount, int x) { amount += x; }      // prosedürel
+
+class Wallet {                                      // nesne yönelimli
+public:
+    void add(int x) { amount += x; }
+    int get() { return amount; }
+private:
+    int amount{0};
+};
+int main() {
+    int loose{0};
+    add(loose, 50);
+    Wallet w;
+    w.add(50);
+    std::cout << loose << ' ' << w.get();
+}
+~~~
+> 50 50
+@soru `lamp.turnOn();` çağrısında iş hangi nesneden isteniyor?
+% lamp
+! Noktanın solundaki nesne işi yapar.
+@kod Hazır `Counter` nesnesinden üç kez artmasını iste ve değerini yazdır.
+~~~
+class Counter {
+public:
+    void increase() { ++value; }
+    int get() { return value; }
+private:
+    int value{0};
+};
+int main() {
+    Counter c;
+//? c'ye üç kez increase() dedirt, sonra get() ile yazdır
+    c.increase();
+    c.increase();
+    c.increase();
+    std::cout << c.get();
+//.
+}
+~~~
+r c\.increase\(\)
+> 3
+i İstek yazımı: `nesne.işlem();`
+@kod Prosedürel kodu nesneye çevir: `Door` class'ı `open()`, `close()` ve `isOpen()` işlemlerini sunsun.
+~~~
+//? Door class'ı
+class Door {
+public:
+    void open() { opened = true; }
+    void close() { opened = false; }
+    bool isOpen() { return opened; }
+private:
+    bool opened{false};
+};
+//.
+int main() {
+    Door d;
+    std::cout << d.isOpen();
+    d.open();
+    std::cout << d.isOpen();
+    d.close();
+    std::cout << d.isOpen();
+}
+~~~
+> 010
+i Yukarıdaki `Counter` yapısını örnek al; veri olarak bir `bool` yeter.
+# 8.2
+= `int` bir tiptir, 42 o tipten bir değerdir. Kendi tiplerini de yapabilirsin: **class** yeni bir tip, **object** o tipten bir örnektir. Bir class'tan istediğin kadar nesne kurabilirsin.
+= Her nesnenin üç yönü vardır. **State**: şu an içinde ne var. **Behavior**: ne yapabilir. **Identity**: hangisi olduğu. İki nesnenin state'i aynı olsa bile kimlikleri ayrıdır; 7.10'daki "aynı ev mi, içi aynı mı?" sorusunu hatırla.
+~ Class kurabiye kalıbı, object kurabiyedir. İki kurabiye tıpatıp aynı görünse de birini yersen öteki tabakta kalır.
+: class Room | Yeni bir tip tanıtılıyor: kalıp.
+: double length | Her Room'un kendi uzunluğu olacak.
+: Room r1, r2 | Kalıptan iki nesne çıktı. Bellekte iki ayrı yer.
+: r1.length = 42.5 | Yalnızca r1 değişir.
+: r2.length = 10 | Yalnızca r2.
+: std::cout | İki farklı değer.
+h İki kişi aynı isme ve yaşa sahip olabilir. Bu onları aynı kişi yapar mı?
++ Kopyalayınca ne olduğuna bakalım: state aynı, kimlik farklı. Birini değiştirince öteki yerinde kalır.
+~~~run
+class Pen {
+public:
+    int ink{100};
+};
+int main() {
+    Pen a;
+    Pen b{a};            // aynı state, ayrı nesne
+    b.ink = 30;
+    std::cout << a.ink << ' ' << b.ink << ' ' << (&a == &b);
+}
+~~~
+> 100 30 0
+@soru `Car myCar;` satırında tip hangisi, nesne hangisi? Nesnenin adını yaz.
+% myCar
+! `Car` class (tip), `myCar` o tipten bir nesnedir.
+@kod `Student` class'ından iki nesne kur, notlarını 70 ve 90 yap.
+~~~
+class Student {
+public:
+    int grade{0};
+};
+int main() {
+//? iki nesne kur ve notlarını ver
+    Student s1, s2;
+    s1.grade = 70;
+    s2.grade = 90;
+//.
+    std::cout << s1.grade << ' ' << s2.grade;
+}
+~~~
+> 70 90
+i Nesne kurmak değişken tanımlamak gibidir: `Student s1;`
+@kod Üç `Player` nesnesini bir vector'de tut, hepsinin puanını 10 artır, sonra yazdır.
+~~~
+class Player {
+public:
+    int score{0};
+};
+int main() {
+    std::vector<Player> team(3);
+    team[1].score = 5;
+//? hepsini 10 artır
+    for (auto& p : team) { p.score += 10; }
+//.
+    for (const auto& p : team) { std::cout << p.score << ' '; }
+}
+~~~
+> 10 15 10
+i Asıl nesneleri değiştirmek için `auto&` (7.8).
+# 8.3
+= Class'ın içinde iki tür şey bulunur. **Data member**: nesnenin bildikleri (değişkenler). **Member function**: yapabildikleri (fonksiyonlar).
+= Member function, üyelere doğrudan adıyla ulaşır. `length * breadth` yazınca hangi odanınki? Noktanın solundaki nesnenin. `r1.calculateArea()` dersen r1'in, `r2.` dersen r2'nin.
+= Yazımda en çok unutulan şey sondaki `;` işaretidir. Class bir tip tanımıdır ve tanım cümlesi `;` ile biter.
+~ Bir oda planı: üstünde ölçüler yazar (data), yanında "alanı hesapla" tarifi durur (function). Her oda tarifi kendi ölçüleriyle uygular.
+: class Room | Yeni tipin adı. Gelenek: büyük harfle başlar.
+: public: | Aşağıdakiler dışarıdan kullanılabilir. (8.4)
+: double length | Nesnenin bildiği üç ölçü.
+: double calculateArea() | Hangi nesne çağırdıysa onun ölçülerini kullanır.
+: double calculateVolume() | Üç ölçünün çarpımı.
+: }; | Sonundaki `;` şart.
+: Room r1 | Bir nesne.
+: r1.length = 4 | Ölçüleri dışarıdan veriyoruz.
+: std::cout | 4×3 = 12 ve 4×3×2 = 24.
+h Fonksiyon gövdesi `;` ile bitmez, ama tip tanımı biter.
++ Aynı fonksiyonu iki farklı nesne üzerinde çağıralım; kod tek, sonuç nesneye göre değişiyor.
+~~~run
+class Circle {
+public:
+    double radius;
+    double area() { return 3.0 * radius * radius; }   // pi yaklaşık 3
+};
+int main() {
+    Circle small, big;
+    small.radius = 1;
+    big.radius = 10;
+    std::cout << small.area() << ' ' << big.area();
+}
+~~~
+> 3 300
+@soru Class'ın içindeki değişkenlere ne denir? (İngilizce, iki kelime)
+% data member
+! İçindeki fonksiyonlara member function denir.
+@kod `Rectangle` class'ına çevreyi veren `perimeter()` fonksiyonunu ekle.
+~~~
+class Rectangle {
+public:
+    double width;
+    double height;
+//? perimeter fonksiyonu
+    double perimeter() { return 2 * (width + height); }
+//.
+};
+int main() {
+    Rectangle r;
+    r.width = 3;
+    r.height = 5;
+    std::cout << r.perimeter();
+}
+~~~
+> 16
+i Parametre gerekmez; `width` ve `height` nesnenin kendisinde.
+@kod `Book` class'ını yaz: `title`, `pages` ve 300 sayfadan uzunsa true veren `isLong()`.
+~~~
+//? Book class'ı
+class Book {
+public:
+    std::string title;
+    int pages;
+    bool isLong() { return pages > 300; }
+};
+//.
+int main() {
+    Book b;
+    b.title = "C++";
+    b.pages = 450;
+    std::cout << b.title << ' ' << b.isLong();
+}
+~~~
+> C++ 1
+i `class Book { public: ... };` Sondaki `;` işaretini unutma.
+# 8.4
+= Bir önceki derste herkes `r1.length = -5;` yazabilirdi. Eksi uzunlukta oda olmaz, ama class bunu engelleyemedi. Çözüm, veriyi dışarıya kapatmaktır.
+= **private** üyelere yalnızca class'ın kendi fonksiyonları ulaşır. **public** üyeler herkese açıktır. Derleyici bu kapıyı bekler: dışarıdan private'a dokunan kod derlenmez.
+= Başlangıç kuralı kolaydır: veriler private, işlemler public. (`protected` adlı üçüncü seçenek 11.3'te gelecek.)
+~ Televizyon: tuşlar dışarıda (public), devreler kasanın içinde (private). Sesi açmak için kabloları birbirine değdirmezsin.
+: private: | Buradan sonrası dışarıya kapalı.
+: double length | Yalnızca Room'un fonksiyonları görür.
+: public: | Buradan sonrası açık.
+: void initData | Ölçüleri vermenin tek yolu.
+: length = len | İçerideyiz, erişim serbest.
+: double calculateArea() | O da içeriden okuyor.
+: Room r1 | Nesne.
+: r1.initData(4, 3) | Dışarıdan public işlemle.
+: std::cout | 12.
+: // r1.length | Açarsan derleyici "private" diye durdurur.
+h Erişimi kim denetler: çalışan program mı, derleyici mi? `main` class'ın içinde mi?
++ private'ın asıl kazancı, kuralı tek kapıya koyabilmektir. Burada eksi değer içeri giremiyor.
+~~~run
+class Tank {
+private:
+    int liters{0};
+public:
+    void fill(int amount) {
+        if (amount > 0) { liters += amount; }
+    }
+    int level() { return liters; }
+};
+int main() {
+    Tank t;
+    t.fill(30);
+    t.fill(-100);     // reddedilir
+    std::cout << t.level();
+}
+~~~
+> 30
+@soru Başlangıç kuralına göre veriler hangi bölüme yazılır?
+% private
+! İşlemler public, veriler private.
+@duzelt `main` private veriye dokunuyor. Class'ı değiştirmeden, sunulan işlemi kullanarak yaşı 21 yap.
+~~~
+class Person {
+private:
+    int age{20};
+public:
+    void birthday() { ++age; }
+    int getAge() { return age; }
+};
+int main() {
+    Person p;
+//? public işlemi kullan
+//-     p.age = 21;
+    p.birthday();
+//.
+    std::cout << p.getAge();
+}
+~~~
+> 21
+i Dışarıdan yalnızca public üyeler: `birthday()` ve `getAge()`.
+@kod `Thermostat` yaz: sıcaklık private; `set(int)` yalnızca 5–30 arasını kabul etsin, `get()` okusun. Başlangıç 20.
+~~~
+//? Thermostat class'ı
+class Thermostat {
+private:
+    int degrees{20};
+public:
+    void set(int d) {
+        if (d >= 5 && d <= 30) { degrees = d; }
+    }
+    int get() { return degrees; }
+};
+//.
+int main() {
+    Thermostat t;
+    t.set(25);
+    t.set(90);
+    std::cout << t.get();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> 25
+i `set` içinde aralığı denetle; uymuyorsa hiçbir şey yapma.
+# 8.5
+= Bir ad nereden görünür? 2.3'te block scope'u gördün. Şimdi hepsini bir araya getirelim: **global** her yerden, **yerel** kendi fonksiyonundan, **blok** kendi parantezinden görünür. Derleyici adı en içten dışarı doğru arar.
+= **Namespace** ise adlara soyadı verir (1.5). İçindekine `first::val` diye ulaşırsın. Kendi namespace'ini de yazabilirsin; büyük projelerde ekiplerin adları böyle çakışmaz.
+= `using std::cin;` "yalnızca bu adı soyadsız kullanacağım" demektir. Header'a yazarsan onu ekleyen herkesin adlarını etkilersin.
+~ Evde "anahtar" dersin, evdeki anlaşılır. Şirkette aynı kelime başka şeydir. "Ofis::anahtar" dersen karışıklık kalmaz.
+: int number = 1 | Global.
+: namespace first | `val` adının soyadı `first`.
+: int val = 500 | Dışarıdan `first::val`.
+: std::cout << number | Henüz yerel yok: global 1.
+: int number = 2 | Yerel, globali gizler.
+: std::cout << number | 2.
+: int number = 3 | Blok içinde üçüncüsü.
+: std::cout << number | 3.
+: std::cout << number | Blok bitti: yine 2. Ardından `first::val`: 500.
+h Blokta üçüncü bir kutu açıldı. Blok kapanınca o kutu ne olur, ikinci kutu değişti mi?
++ Gizlenen global'e de ulaşabilirsin: önüne boş soyadı, yani yalnızca `::` yaz. İki namespace'te aynı adlı fonksiyon da böyle ayrılır.
+~~~run
+int level = 1;
+namespace easy { int speed() { return 5; } }
+namespace hard { int speed() { return 20; } }
+int main() {
+    int level = 9;
+    std::cout << level << ' ' << ::level << ' ' << easy::speed() << ' ' << hard::speed();
+}
+~~~
+> 9 1 5 20
+@soru `bank` namespace'i içindeki `rate` değişkenine nasıl ulaşılır?
+% bank::rate
+! Önce namespace adı, sonra `::`.
+@kod `metric` namespace'ine `int limit = 90`, `imperial` namespace'ine `int limit = 55` koy.
+~~~
+//? iki namespace
+namespace metric { int limit = 90; }
+namespace imperial { int limit = 55; }
+//.
+int main() {
+    std::cout << metric::limit << ' ' << imperial::limit;
+}
+~~~
+> 90 55
+i Aynı ad, iki ayrı namespace.
+@duzelt Global sayaç artmalıydı, ama yerel olan artıyor. `main` içindeki bildirimi silmeden düzelt.
+~~~
+int counter = 0;
+int main() {
+    int counter = 100;
+//? global olana ulaş
+//-     ++counter;
+    ++::counter;
+//.
+    std::cout << ::counter << ' ' << counter;
+}
+~~~
+> 1 100
+i Global ada `::counter` ile ulaşılır.
+# 8.6
+= Class'ı bir ev planı gibi düşün: içeriye bütün ayrıntıyı yazarsan plan okunmaz hâle gelir. Bu yüzden class'ın içine yalnızca fonksiyonların **tanıtımını** yazıp gövdeleri dışarıya koyabilirsin. 6.1'deki declaration/definition ayrımının aynısı.
+= Ama dışarıya yazdığın `area()` hangi class'ın? Soyadını söylemen gerekir: `rectangle::area()`. Her class kendi scope'unu oluşturur, `::` o kapsama girer.
+= Class'ın içinde tanımlanan bir tip adı da (`unit`) dışarıda soyadıyla kullanılır: `rectangle::unit`.
+~ "Müdür" yerine "Atatürk Lisesi müdürü" demek gibi. Okulun içindeyken "müdür" yeter, dışarıda okulun adı gerekir.
+: class rectangle | Kapsamı açar.
+: typedef int unit | `unit`, `int` için ikinci bir ad.
+: void area(); | Yalnızca tanıtım.
+: void set(unit wd, unit ht); | İçeride `unit` soyadsız kullanılır.
+: unit width | private veriler.
+: void rectangle::set | "rectangle'ın set'i". Artık gövdede üyelere adıyla ulaşılır.
+: width = wd | Çağıran nesnenin width'i.
+: void rectangle::area() | Öteki gövde.
+: rectangle::unit x{4} | Dışarıda tip adının soyadı gerekir.
+: obj.set(x, y) | Nesne üzerinden çağrı.
+: obj.area() | The area: 20.
+h Soyadı olmayan bir fonksiyon class'a mı aittir? Derleyici `width` adını nerede arar?
++ Küçük bir örnekle yalnızca iskelete bakalım: tanıtım içeride, gövde dışarıda.
+~~~run
+class Greeter {
+public:
+    void hello(int times);
+};
+
+void Greeter::hello(int times) {
+    for (int i{0}; i < times; ++i) { std::cout << "selam "; }
+}
+
+int main() {
+    Greeter g;
+    g.hello(2);
+}
+~~~
+> selam selam
+@soru `Bank` class'ının `open` fonksiyonunun gövdesi dışarıda hangi adla yazılır? (`void` ve parantezler olmadan)
+% Bank::open
+! Class adı, `::`, fonksiyon adı.
+@kod `Lamp::toggle` gövdesini class'ın dışında yaz: açık durumu tersine çevirsin.
+~~~
+class Lamp {
+public:
+    void toggle();
+    bool isOn();
+private:
+    bool on{false};
+};
+bool Lamp::isOn() { return on; }
+//? toggle gövdesi
+void Lamp::toggle() { on = !on; }
+//.
+int main() {
+    Lamp l;
+    l.toggle();
+    std::cout << l.isOn();
+    l.toggle();
+    std::cout << l.isOn();
+}
+~~~
+r Lamp::toggle
+> 10
+i `void Lamp::toggle() { ... }` Tersine çevirmek için `!`.
+@duzelt Gövdenin class'a ait olduğu belirtilmemiş, derlenmiyor.
+~~~
+class Account {
+public:
+    void deposit(int amount);
+    int get() { return balance; }
+private:
+    int balance{0};
+};
+//? soyadını ekle
+//- void deposit(int amount) {
+void Account::deposit(int amount) {
+//.
+    balance += amount;
+}
+int main() {
+    Account a;
+    a.deposit(75);
+    std::cout << a.get();
+}
+~~~
+> 75
+i Derleyici `balance` adını tanımıyor, çünkü class'ın dışında.
+# 8.7
+= Sıradan bir yerel değişken fonksiyon her çağrıldığında yeniden doğar ve bitince ölür. Peki "bu fonksiyon kaç kez çağrıldı?" bilgisini nerede tutarsın? Yaşaması gereken, ama dışarıya açılmaması gereken bir yer lazım. **Static local** budur.
+= `static` kelimesinin üç farklı yerdeki etkisini iki soruyla ayır: **kim görür** ve **ne kadar yaşar**. Yaşam hepsinde aynıdır: program boyunca. Değişen, görünürlüktür.
+= Global'in önünde: yalnızca bu dosya görür. Fonksiyonun içinde: yalnızca o fonksiyon görür. Class'ın içinde: bütün nesneler **aynı tek kutuyu** paylaşır.
+~ Static local, dükkândaki sıra numarası makinesidir: her müşteri gelince bir sonraki numarayı verir, gece kapanana kadar kaldığı yeri unutmaz. Static member ise duvardaki ortak saattir: herkes aynı saate bakar.
+: int getNextID() | Sıradaki kimliği verecek.
+: static int nextID = 1000 | Yalnızca ilk çağrıda çalışır. Sonraki çağrılarda atlanır.
+: return nextID++ | Şimdikini verir, sonra artırır (4.2). Artış saklanır.
+: class Test | Bir class.
+: static int y | Nesnelerde değil, class'ta tek bir y.
+: void increase() | Hangi nesne çağırırsa çağırsın aynı y artar.
+: int Test::y = 2 | Tek kutunun kurulduğu yer.
+: std::cout << getNextID() | 1000.
+: std::cout << getNextID() | 1001: önceki değer hatırlandı.
+: Test obj1, obj2 | İki nesne, tek y.
+: obj1.increase() | y = 3.
+: obj2.increase() | y = 4.
+: std::cout << Test::y | Class adıyla sorulur: 4.
+h Fonksiyon ikinci kez çağrıldığında `static` satırı yeniden çalışıyor mu?
+h Buradaki `static` bir fonksiyonun içinde değil, dosyanın tepesinde. Sorulan "kim görür?".
++ Yan yana koyunca fark hemen görünür: aynı fonksiyonda bir sıradan, bir static sayaç.
+~~~run
+void visit() {
+    int normal{0};
+    static int kept{0};
+    ++normal;
+    ++kept;
+    std::cout << normal << '-' << kept << ' ';
+}
+int main() {
+    visit();
+    visit();
+    visit();
+}
+~~~
+> 1-1 1-2 1-3
+@soru Bu kod ne yazdırır?
+~~~
+int f() { static int n{5}; n += 5; return n; }
+int main() { f(); f(); std::cout << f(); }
+~~~
+% 20
+! 10, 15, 20. İlk değer yalnızca bir kez verilir.
+@kod Kaçıncı kez çağrıldığını döndüren `callCount()` fonksiyonunu yaz. Global değişken kullanma.
+~~~
+//? static local kullan
+int callCount() {
+    static int count{0};
+    ++count;
+    return count;
+}
+//.
+int main() {
+    callCount();
+    callCount();
+    std::cout << callCount();
+}
+~~~
+r static
+> 3
+i Fonksiyonun içinde `static int count{0};`
+@kod Bütün `Robot` nesnelerinin paylaştığı `total` sayısını static data member yap. Her `activate()` onu bir artırsın.
+~~~
+class Robot {
+public:
+    void activate() { ++total; }
+//? static üyeyi bildir
+    static int total;
+//.
+};
+//? class dışında tanımla (0)
+int Robot::total = 0;
+//.
+int main() {
+    Robot a, b;
+    a.activate();
+    b.activate();
+    b.activate();
+    std::cout << Robot::total;
+}
+~~~
+r static\s+int\s+total
+> 3
+i İçeride `static int total;`, dışarıda `int Robot::total = 0;`
+# 8.8
+= Araba kullanırken direksiyon ve pedallarla ilgilenirsin; yakıtın motora nasıl püskürtüldüğünü bilmen gerekmez. Bilmek zorunda olsaydın kimse araba kullanamazdı. Önemli olanı gösterip gerisini saklamaya **abstraction** denir.
+= Class yazarken bunun sorusu şudur: "Bu nesneyi kullanan kişi onunla ne yapabilmeli?" Cevap public işlemler olur. "Nasıl yapıldığı" içeride kalır.
+~ ATM: kart tak, tutar seç, paranı al. Ağ mesajlarını, veritabanını, kasadaki sayım mekanizmasını görmezsin.
+: savings.deposit(2500) | Kullanıcının bildiği işlem.
+: savings.balance() | Kullanıcının sorabildiği soru.
+: // saklanan | Bunların hiçbiri kullanıcıyı ilgilendirmez.
+h Seçenekleri "ne yapıyor" ve "nasıl yapıyor" diye ayır.
++ Bir müzik çaları düşünelim. Kullanan yalnızca `play()` görür. İçerideki üç adım değişse bile `main` aynı kalır.
+~~~run
+class Player {
+public:
+    void play() {
+        openFile();
+        decode();
+        std::cout << "caliyor";
+    }
+private:
+    void openFile() { std::cout << "."; }
+    void decode()   { std::cout << "."; }
+};
+int main() {
+    Player p;
+    p.play();
+}
+~~~
+> ..caliyor
+@soru "Kahve makinesinin düğmesi" abstraction'da gösterilen mi, saklanan mı? (gösterilen / saklanan)
+% gösterilen
+! Kullanıcının ihtiyacı olan düğmedir; ısıtma devresi saklanır.
+@kod `CoffeeMachine` için kullanıcıya tek işlem sun: `makeCoffee()`. Isıtma ve öğütme adımları private olsun ve sırayla çağrılsın.
+~~~
+class CoffeeMachine {
+public:
+//? makeCoffee: önce grind, sonra heat, sonra "kahve" yazdır
+    void makeCoffee() {
+        grind();
+        heat();
+        std::cout << "kahve";
+    }
+//.
+private:
+    void grind() { std::cout << "ogut "; }
+    void heat() { std::cout << "isit "; }
+};
+int main() {
+    CoffeeMachine m;
+    m.makeCoffee();
+}
+~~~
+> ogut isit kahve
+i public fonksiyon private olanları doğrudan adıyla çağırabilir.
+@kod `Temperature` içeride Celsius saklasın. Dışarıya `setCelsius(double)` ve `fahrenheit()` sun. (F = C × 9 / 5 + 32)
+~~~
+//? Temperature class'ı
+class Temperature {
+public:
+    void setCelsius(double c) { celsius = c; }
+    double fahrenheit() { return celsius * 9 / 5 + 32; }
+private:
+    double celsius{0};
+};
+//.
+int main() {
+    Temperature t;
+    t.setCelsius(25);
+    std::cout << t.fahrenheit();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> 77
+i Kullanıcı formülü bilmez; onu `fahrenheit()` saklar.
+# 8.9
+= Abstraction "ne gösterelim?" diye sordu. **Encapsulation** bunu gerçekleştirmenin yoludur: veriyi ve onu kullanan fonksiyonları aynı kapsüle koy, kapsülü kapat, yalnızca bilinçli kapılar bırak.
+= En bilinen kapılar **getter** (oku) ve **setter** (değiştir) fonksiyonlarıdır. Setter'ın değeri, denetim yapabilmesindedir. Hiç denetim yapmayan ve her alan için yazılan setter'lar, veriyi public yapmaktan pek farklı değildir.
+= Bazı veriler kurulduktan sonra değişmemelidir, örneğin öğrenci numarası. Onun için setter yazmazsın; kapı hiç yoktur.
+~ Eczane: ilaçlar tezgâhın arkasındadır. Sen istersin, eczacı reçeteye bakar (denetim), sonra verir.
+: private: | Kapsül kapalı.
+: std::string name | Dışarıdan dokunulamaz.
+: void setName | Değiştirmenin tek yolu.
+: if (!n.empty()) | Boş ad kabul edilmez.
+: std::string getName() const | Yalnızca okur. (`const`'un anlamı 9.9'da.)
+: p.setName("Ada") | Kabul edilir.
+: p.setName("") | Reddedilir; eski değer kalır.
+: std::cout | Ada.
+h Hangisi oluştuktan sonra hiç değişmemeli?
++ Yüzde tutan bir class: 0–100 dışına çıkmak isteyenleri kapıda düzeltiyor.
+~~~run
+class Volume {
+private:
+    int percent{50};
+public:
+    void set(int p) {
+        if (p < 0) { p = 0; }
+        if (p > 100) { p = 100; }
+        percent = p;
+    }
+    int get() const { return percent; }
+};
+int main() {
+    Volume v;
+    v.set(130);
+    std::cout << v.get() << ' ';
+    v.set(-4);
+    std::cout << v.get();
+}
+~~~
+> 100 0
+@soru Değeri dışarıya okutan fonksiyona ne denir? (İngilizce)
+% getter
+! Değiştiren ise setter'dır.
+@kod `Student` için `setGrade` yaz: yalnızca 0–100 arasını kabul etsin. `getGrade` okusun.
+~~~
+class Student {
+private:
+    int grade{0};
+public:
+//? setGrade ve getGrade
+    void setGrade(int g) {
+        if (g >= 0 && g <= 100) { grade = g; }
+    }
+    int getGrade() const { return grade; }
+//.
+};
+int main() {
+    Student s;
+    s.setGrade(85);
+    s.setGrade(400);
+    std::cout << s.getGrade();
+}
+~~~
+> 85
+i Aralık denetimi: `g >= 0 && g <= 100`
+@duzelt Bu class'ta herkes `speed`'i eksi yapabiliyor. `speed`'i kapat; `accelerate` eksi değeri yok saysın ve `getSpeed` okusun.
+~~~
+class Car {
+public:
+//? encapsulation uygula
+//-     int speed{0};
+//-     void accelerate(int x) { speed += x; }
+    void accelerate(int x) {
+        if (x > 0) { speed += x; }
+    }
+    int getSpeed() const { return speed; }
+private:
+    int speed{0};
+//.
+};
+int main() {
+    Car c;
+    c.accelerate(50);
+    c.accelerate(-500);
+    std::cout << c.getSpeed();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> 50
+i Üç adım: `private:` bölümü, denetim, getter.
+# 8.10
+= Encapsulation duvarı çizdi. **Information hiding** duvarın arkasına neyi koyacağına karar verir. Ölçüt şudur: "Yarın değişebilecek kararlar içeride kalsın."
+= Bakiyeyi bugün kuruş olarak `int` tutarsın, yarın işlem listesi tutmaya karar verirsin. Dışarısı yalnızca `balance()` biliyorsa hiçbir şey bozulmaz. Dışarısı `balanceCents_` değişkenini biliyorsa programın yüz yerini düzeltirsin.
+~ Restoranın tedarikçisini değiştirmesi müşteriyi etkilemez, çünkü müşteri menüyü bilir, tedarikçiyi değil.
+: int balance() const | Verilen söz: "bakiyeyi sorabilirsin".
+: private: | Buradan sonrası değişebilir.
+: int balanceCents_ | Bugünkü saklama kararı. Sondaki `_`, private üye geleneğidir.
+h Karar değiştiğinde kaç yeri düzeltmek gerekir? Bu sayı neden azalıyor?
++ Aynı class'ı iki farklı iç yapıyla yazalım. `main` için ikisinin farkı yok; bu, bilginin iyi saklandığını gösterir.
+~~~run
+class ScoreA {                       // toplamı saklar
+    int total{0};
+public:
+    void add(int x) { total += x; }
+    int get() const { return total; }
+};
+class ScoreB {                       // bütün eklemeleri saklar
+    std::vector<int> all;
+public:
+    void add(int x) { all.push_back(x); }
+    int get() const {
+        int t{0};
+        for (int x : all) { t += x; }
+        return t;
+    }
+};
+int main() {
+    ScoreA a;
+    ScoreB b;
+    a.add(3); a.add(4);
+    b.add(3); b.add(4);
+    std::cout << a.get() << ' ' << b.get();
+}
+~~~
+> 7 7
+@soru Değişmesi muhtemel kararlar public mi olmalı, private mı?
+% private
+! Dışarısı bilmezse değişiklikten etkilenmez.
+@kod `Clock` dakika sayısını saklıyor. İç yapıyı değiştirmeden dışarıya `hours()` ve `minutes()` sun.
+~~~
+class Clock {
+public:
+    void addMinutes(int m) { total_ += m; }
+//? hours() ve minutes()
+    int hours() const { return total_ / 60; }
+    int minutes() const { return total_ % 60; }
+//.
+private:
+    int total_{0};      // toplam dakika
+};
+int main() {
+    Clock c;
+    c.addMinutes(130);
+    std::cout << c.hours() << ':' << c.minutes();
+}
+~~~
+> 2:10
+i 4.3'teki `/` ve `%`.
+@kod İç yapıyı değiştir: `Clock` artık saat ve dakikayı ayrı saklasın. `main` hiç değişmesin ve aynı sonucu versin.
+~~~
+class Clock {
+public:
+//? aynı public işlemler, yeni iç yapı
+    void addMinutes(int m) {
+        minutes_ += m;
+        hours_ += minutes_ / 60;
+        minutes_ = minutes_ % 60;
+    }
+    int hours() const { return hours_; }
+    int minutes() const { return minutes_; }
+private:
+    int hours_{0};
+    int minutes_{0};
+//.
+};
+int main() {
+    Clock c;
+    c.addMinutes(130);
+    c.addMinutes(55);
+    std::cout << c.hours() << ':' << c.minutes();
+}
+~~~
+> 3:5
+i Dakika 60'ı geçince fazlası saate aktarılmalı.
+# 8.11
+= Bir class neden var? Tek cümleyle cevap verebiliyorsan sorumluluğu nettir: "BankAccount bakiyeyi doğru tutar." Cümleye "ve" eklemeye başladıysan ("ve PDF yazar ve e-posta yollar") iş fazlalaşmıştır.
+= Kuralı, koruduğu verinin yanına koyarsın. "Bakiyeden fazla çekilemez" kuralı BankAccount'ta durmalıdır; çünkü bakiye oradadır.
+= İyi ad sorumluluğu gösterir. `process()` hiçbir şey söylemez. `withdraw(int cents)` hem işlemi hem birimi söyler.
+~ Okulda öğretmen ders anlatır, kantin yemek satar, güvenlik kapıyı bekler. Öğretmenden tost istemezsin.
+: process(); | Okuyan ne olacağını anlamaz.
+: withdraw(int cents); | Ne yapıldığı ve birimin kuruş olduğu belli.
+h Hangi iş bakiyeyi doğru tutmakla ilgili değil?
++ İki işi iki class'a ayıralım: biri bilgiyi tutar, öteki ekrana biçimlendirir. Çıktı biçimi değişirse `Account`'a hiç dokunmazsın.
+~~~run
+class Account {
+public:
+    void deposit(int cents) { cents_ += cents; }
+    int cents() const { return cents_; }
+private:
+    int cents_{0};
+};
+class AccountPrinter {
+public:
+    void print(const Account& a) { std::cout << a.cents() / 100 << " TL " << a.cents() % 100 << " kr"; }
+};
+int main() {
+    Account a;
+    a.deposit(1250);
+    AccountPrinter{}.print(a);
+}
+~~~
+> 12 TL 50 kr
+@soru `doStuff()` ve `calculateTotal()` adlarından hangisi daha iyidir?
+% calculateTotal()
+! Ne yaptığını söylüyor.
+@kod `Cart` yalnızca fiyatları bilsin: `add(int price)` ve `total()`.
+~~~
+//? Cart class'ı
+class Cart {
+public:
+    void add(int price) { prices_.push_back(price); }
+    int total() const {
+        int sum{0};
+        for (int p : prices_) { sum += p; }
+        return sum;
+    }
+private:
+    std::vector<int> prices_;
+};
+//.
+int main() {
+    Cart c;
+    c.add(40);
+    c.add(15);
+    std::cout << c.total();
+}
+~~~
+> 55
+i Yalnızca toplam gerekiyorsa tek bir `int` de yeter; ikisi de doğru sonuç verir.
+@kod `Cart` ekrana yazmasın. Yazdırma işini `Receipt` class'ının `print(const Cart&)` fonksiyonu yapsın.
+~~~
+class Cart {
+public:
+    void add(int price) { sum_ += price; }
+    int total() const { return sum_; }
+private:
+    int sum_{0};
+};
+//? Receipt class'ı
+class Receipt {
+public:
+    void print(const Cart& c) { std::cout << "Toplam: " << c.total(); }
+};
+//.
+int main() {
+    Cart c;
+    c.add(99);
+    Receipt r;
+    r.print(c);
+}
+~~~
+r (class|struct)\s+Receipt
+> Toplam: 99
+i `print` yalnızca `c.total()` sorusunu sorar; verinin nasıl saklandığını bilmez.
+# 8.12
+= Bazı cümleler bir nesne için **her zaman** doğru kalmalıdır: "Bakiye eksi olamaz." Buna **invariant** denir. Class'ın en önemli görevi, bu cümleyi kurulduğu andan ölene kadar doğru tutmaktır.
+= Bunun için iki nöbetçi gerekir. Constructor (9.1'de ayrıntılı) nesneyi geçerli bir hâlde kurar. Her public işlem, değiştirmeden önce sonucun kuralı bozup bozmayacağını denetler.
+= Sıra önemlidir: **önce sor, sonra değiştir**. Tersini yaparsan nesne kısa süre bile olsa geçersiz kalır.
+~ Asansörün kuralı "en fazla 8 kişi". Dokuzuncu kişi binmeden önce uyarır; bindirip düştükten sonra değil.
+: BankAccount(int openingCents) | Kurulurken çalışır; ilk bakiyeyi alır.
+: if (openingCents < 0) | Eksi bakiyeyle başlatılmak isteniyorsa
+: throw std::invalid_argument | nesne hiç kurulmaz, hata bildirilir (7.13).
+: bool withdraw(int cents) | Başarıyı true/false ile söyler.
+: if (cents <= 0 | Anlamsız tutar ya da yetersiz bakiye.
+: return false | Hiçbir şey değişmeden çıkılır.
+: balanceCents_ -= cents | Buraya geldiysek kural bozulmaz.
+: int balance() const | Okuma.
+: BankAccount savings{50000} | 500 TL ile kurulur.
+: std::cout | 100000 çekilemez: 0 (false), bakiye aynı.
+h Önce eksiltip sonra denetleseydin, ret durumunda nesne hangi hâlde kalırdı?
++ Başka bir invariant: "sahnedeki koltuklardan fazlası satılamaz." Kuralı cümle olarak yazıp sonra koda çeviriyoruz: `sold_ <= seats_`.
+~~~run
+class Show {
+public:
+    Show(int seats) : seats_{seats} {}
+    bool sell(int n) {
+        if (n <= 0 || sold_ + n > seats_) { return false; }
+        sold_ += n;
+        return true;
+    }
+    int left() const { return seats_ - sold_; }
+private:
+    int seats_;
+    int sold_{0};
+};
+int main() {
+    Show s{10};
+    std::cout << s.sell(7) << s.sell(7) << ' ' << s.left();
+}
+~~~
+> 10 3
+@soru Bir nesne için her zaman doğru kalması gereken kurala ne denir? (İngilizce)
+% invariant
+! Constructor kurar, işlemler korur.
+@kod `Battery` seviyesi 0–100 arasında kalmalı. `use(int)` yeterli şarj varsa düşürüp true, yoksa değiştirmeden false versin.
+~~~
+class Battery {
+public:
+//? use fonksiyonu
+    bool use(int amount) {
+        if (amount <= 0 || amount > level_) { return false; }
+        level_ -= amount;
+        return true;
+    }
+//.
+    int level() const { return level_; }
+private:
+    int level_{100};
+};
+int main() {
+    Battery b;
+    std::cout << b.use(60) << b.use(60) << ' ' << b.level();
+}
+~~~
+> 10 40
+i Önce denetle ve `return false`, sonra değiştir.
+@duzelt İnvariant'ı bozan bir hata var: ret verilse bile stok eksiliyor. Düzelt.
+~~~
+class Stock {
+public:
+    Stock(int n) : count_{n} {}
+    bool take(int n) {
+//? önce denetle, sonra değiştir
+//-         count_ -= n;
+//-         if (count_ < 0) { return false; }
+//-         return true;
+        if (n <= 0 || n > count_) { return false; }
+        count_ -= n;
+        return true;
+//.
+    }
+    int count() const { return count_; }
+private:
+    int count_;
+};
+int main() {
+    Stock s{5};
+    std::cout << s.take(9) << ' ' << s.count();
+}
+~~~
+> 0 5
+i `count_ -= n;` satırı denetimden sonra gelmeli.
+# 8.13
+= Kod yazmadan önce tahtaya bir şema çizmek ekiple konuşmayı kolaylaştırır. **UML class diagram** herkesin aynı şekilde okuduğu bir çizim dilidir.
+= Kutunun üç bölmesi vardır: üstte ad, ortada veriler, altta işlemler. Baştaki işaret görünürlüğü söyler: `+` public, `-` private, `#` protected.
+= Yazım sırası C++'ın tersidir: önce ad, sonra tip. `cents : Integer` satırını C++'a `int cents` diye çevirirsin.
+~ Mimari plan ile bina ilişkisi: planda duvarın yeri vardır, boyanın markası yoktur. UML de her ayrıntıyı göstermez.
+: - balanceCents_ | Eksi işareti: private. Adı balanceCents_, tipi tam sayı.
+: + deposit | Artı: public. Bir tam sayı alır, sonunda Boolean verir.
+: + balance() | Public; parametre almaz, tam sayı verir.
+: class BankAccount | Üst bölmedeki ad.
+: public: | `+` olanlar buraya.
+: bool deposit(int cents) | Dönüş tipi UML'de sonda, C++'ta başta.
+: private: | `-` olanlar buraya.
+h `+` hangi bölüme gider? İki noktadan sonra parantezin dışında yazan şey neydi?
++ Ters yönde çevirelim. C++'taki class'ı UML satırlarına dönüştürmek için her üyenin görünürlüğünü bul, sonra ad ve tipi yer değiştir. Program bunu yorum olarak gösteriyor ve çalışıyor.
+~~~run
+class Dice {
+public:
+    int value() const { return value_; }     // + value() : Integer
+    void set(int v) { value_ = v; }          // + set(v : Integer)
+private:
+    int value_{1};                           // - value_ : Integer
+};
+int main() {
+    Dice d;
+    d.set(6);
+    std::cout << d.value();
+}
+~~~
+> 6
+@soru UML'de `-` işareti hangi görünürlüğü gösterir?
+% private
+! `+` public, `#` protected.
+@kod Şu UML'yi C++'a çevir: `- name_ : String`, `+ setName(n : String)`, `+ name() : String`. Class adı `Pet`.
+~~~
+//? Pet class'ı
+class Pet {
+public:
+    void setName(std::string n) { name_ = n; }
+    std::string name() const { return name_; }
+private:
+    std::string name_;
+};
+//.
+int main() {
+    Pet p;
+    p.setName("Boncuk");
+    std::cout << p.name();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> Boncuk
+i `+` satırları public, `-` satırı private bölümüne.
+@kod UML: class `Ticket`, `- price_ : Integer = 100`, `- sold_ : Boolean = false`, `+ sell() : Boolean`, `+ price() : Integer`. `sell()` ilk çağrıda true, sonra false versin.
+~~~
+//? Ticket class'ı
+class Ticket {
+public:
+    bool sell() {
+        if (sold_) { return false; }
+        sold_ = true;
+        return true;
+    }
+    int price() const { return price_; }
+private:
+    int price_{100};
+    bool sold_{false};
+};
+//.
+int main() {
+    Ticket t;
+    std::cout << t.price() << ' ' << t.sell() << t.sell();
+}
+~~~
+> 100 10
+i UML'deki `= 100` ilk değerdir: `int price_{100};`
+# 8.14
+= Class'lar tek başına yaşamaz: müşterinin hesapları, dersin öğrencileri vardır. Aralarındaki anlamlı bağa **association** denir ve UML'de çizgiyle gösterilir.
+= Çizginin uçlarındaki sayılar **multiplicity**'dir: "karşıda kaç tane olabilir?" `1` tam bir, `0..1` hiç ya da bir, `0..*` hiç ya da çok, `1..*` en az bir.
+= Okurken iki yönde iki cümle kur. Yazılı bir gereksinimi tasarıma çevirirken de kelimelere bak: isimler class veya veri, fiiller işlem, "asla/her zaman" cümleleri invariant adayıdır.
+~ Aile fotoğrafı: "bir çocuğun tam 1 biyolojik annesi vardır, bir annenin 1..* çocuğu vardır." Aynı bağ, iki uçta farklı sayı.
+: Customer  1 | Hesabın ucundan bakınca tam bir müşteri, müşterinin ucundan bakınca sıfır veya çok hesap.
+: Bir Customer | Birinci yön: soldan sağa.
+: Her BankAccount | İkinci yön: sağdan sola.
+h "Asla" kelimesi kuralı mı, ilişkiyi mi, yeni bir class'ı mı anlatır?
++ `0..*` kodda çoğu zaman bir vector olur; boş olabilir, uzayabilir. `1` ise doğrudan bir üyedir. (İlişki türlerini 10. ünitede ayıracağız.)
+~~~run
+class BankAccount { public: int balance{0}; };
+class Customer {
+public:
+    void open() { accounts_.push_back(BankAccount{}); }
+    std::size_t count() const { return accounts_.size(); }
+private:
+    std::vector<BankAccount> accounts_;      // 0..*
+};
+int main() {
+    Customer c;
+    std::cout << c.count() << ' ';
+    c.open();
+    c.open();
+    std::cout << c.count();
+}
+~~~
+> 0 2
+@soru "En az bir, belki çok" multiplicity'si nasıl yazılır?
+% 1..*
+! Alt sınır 1, üst sınır belirsiz.
+@kod Bir `Course` 0..* öğrenci adı tutar. `enroll(name)` ve `count()` yaz.
+~~~
+//? Course class'ı
+class Course {
+public:
+    void enroll(std::string name) { students_.push_back(name); }
+    std::size_t count() const { return students_.size(); }
+private:
+    std::vector<std::string> students_;
+};
+//.
+int main() {
+    Course c;
+    c.enroll("Ada");
+    c.enroll("Can");
+    std::cout << c.count();
+}
+~~~
+r vector
+> 2
+i `0..*` için `std::vector<std::string>`.
+@kod Gereksinim: "Kütüphane kartının sahibi ve ödünç sayısı vardır. Kitap alınır ve iade edilir. Ödünç sayısı asla 3'ü geçmez ve eksi olmaz." `LibraryCard` class'ını yaz.
+~~~
+//? isimler veri, fiiller işlem, "asla" invariant
+class LibraryCard {
+public:
+    LibraryCard(std::string owner) : owner_{owner} {}
+    bool borrow() {
+        if (loans_ == 3) { return false; }
+        ++loans_;
+        return true;
+    }
+    bool giveBack() {
+        if (loans_ == 0) { return false; }
+        --loans_;
+        return true;
+    }
+    int loans() const { return loans_; }
+private:
+    std::string owner_;
+    int loans_{0};
+};
+//.
+int main() {
+    LibraryCard card{"Ada"};
+    std::cout << card.giveBack();
+    for (int i{0}; i < 4; ++i) { std::cout << card.borrow(); }
+    std::cout << ' ' << card.loans();
+}
+~~~
+> 01110 3
+i `borrow()` 3'te, `giveBack()` 0'da false vermeli. Kurucu için 8.12'deki `BankAccount`'a bak.

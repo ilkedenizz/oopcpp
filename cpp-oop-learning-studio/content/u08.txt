@@ -1,0 +1,369 @@
+# 8.1
+Prosedürel bakışta veri ayrı durur, fonksiyonlar onu alıp değiştirir. Nesne yönelimli bakışta nesne, ilgili veriyi ve işlemleri birlikte tutar; dışarıdaki kod nesneden bir iş yapmasını ister.
+- OOP, programın bir parçasına tutarlı tek bir fikrin sorumluluğunu verir.
+- **Composition**: başka sınıfların nesnelerinden sınıf kurmak ("has-a").
+~~~frag 3
+// Prosedürel: veri ayrı, fonksiyon ayrı
+deposit(balance, 2500);
+
+// Nesne yönelimli: nesneden iş istenir
+savings.deposit(2500);
+~~~
+? Nesne yönelimli bakışı en iyi hangisi anlatır?
+* Veri ve onunla çalışan işlemler aynı nesnededir
+- Bütün veriler global tutulur
+- Fonksiyon kullanılmaz
+- Her fonksiyon ayrı dosyadadır
+! Dışarıdaki kod nesneye ne istediğini söyler; veriyi nesnenin kendisi yönetir.
+
+# 8.2
+**Class** bir tiptir, **object** o tipin bir değeridir. `BankAccount` tip, `savings` nesnedir. Her nesnenin üç yönü vardır: **state** (şu anki değerleri), **behavior** (yapabildikleri) ve **identity** (hangi nesne olduğu).
+- İki hesap aynı değerleri taşısa bile iki ayrı nesnedir.
+- Birini değiştirmek diğerini değiştirmez.
+~~~run 20
+class Room {
+public:
+    double length;
+};
+
+int main() {
+    Room r1, r2;            // iki ayrı nesne
+    r1.length = 42.5;
+    r2.length = 10;
+    std::cout << r1.length << ' ' << r2.length;
+}
+~~~
+> 42.5 10
+? `savings` ve `travel` aynı sahip ve aynı bakiyeye sahip. Hangisi doğru?
+* Kimlikleri farklı iki nesnedir
+- Aynı nesnenin iki adıdır
+- İki ayrı class'tır
+- Biri değişince diğeri de değişir
+! Değer eşitliği kimlik eşitliği değildir.
+
+# 8.3
+Sınıf **data member** (veri) ve **member function** (işlem) içerir. Üyelere nesne üzerinden `.` ile ulaşılır. Tanımın kapanan `}` işaretinden sonra `;` gerekir.
+~~~run 19
+class Room {
+public:
+    double length;
+    double breadth;
+    double height;
+
+    double calculateArea()   { return length * breadth; }
+    double calculateVolume() { return length * breadth * height; }
+};
+
+int main() {
+    Room r1;
+    r1.length = 4;
+    r1.breadth = 3;
+    r1.height = 2;
+    std::cout << r1.calculateArea() << ' ' << r1.calculateVolume();
+}
+~~~
+> 12 24
+? Sınıf tanımının sonunda hangisi unutulmamalıdır?
+* `}` işaretinden sonraki `;`
+- `return 0;`
+- Sınıfın adının tekrarı
+- `#include` satırı
+! Class tanımı `;` ile biter. Fonksiyon tanımında ise gerekmez.
+
+# 8.4
+`public` üyeler dışarıdan kullanılabilir. `private` üyelere yalnızca sınıfın kendisi ulaşır. `protected`, sınıfa ve uygun türemiş sınıflara açıktır; ayrıntısı inheritance ünitesinde.
+- Başlangıç kuralı: işlemler public, veriler private.
+- public kullanımı, private saklama biçimini anlatır.
+~~~run 25
+class Room {
+private:
+    double length;
+    double breadth;
+public:
+    void initData(double len, double brth) {
+        length = len;
+        breadth = brth;
+    }
+    double calculateArea() { return length * breadth; }
+};
+
+int main() {
+    Room r1;
+    r1.initData(4, 3);
+    std::cout << r1.calculateArea();
+    // r1.length = 5;      // derlenmez: private
+}
+~~~
+> 12
+? Yukarıdaki sınıfta `main` içinden `r1.length = 5;` yazılırsa ne olur?
+* Derleme hatası
+- Çalışır, `length` 5 olur
+- Çalışırken hata
+- Atama yok sayılır
+! Erişim denetimini derleyici yapar. `initData` ise sınıfın içinde olduğu için erişebilir.
+
+# 8.5
+Global değişken her yerden, fonksiyondaki yalnızca o fonksiyondan, bloktaki yalnızca o bloktan görünür. **Namespace** adları gruplar; içindekilere `::` ile ulaşılır.
+- `using std::cin;` yalnızca o adı içeri alır.
+- Header dosyasında `using` kullanma.
+~~~run 28
+int number = 1;
+
+namespace first {
+    int val = 500;
+}
+
+int main() {
+    std::cout << number << ' ';        // global
+    int number = 2;
+    std::cout << number << ' ';        // yerel
+    {
+        int number = 3;
+        std::cout << number << ' ';    // blok
+    }
+    std::cout << number << ' ' << first::val;
+}
+~~~
+> 1 2 3 2 500
+? Yukarıdaki kodda iç blok bittikten sonra `number` neden 2'dir?
+* Bloktaki `number` bitti, `main`'deki yeniden görünür
+- Blok, `main`'deki değeri geri aldı
+- Global değer 2 oldu
+- 3'ten 1 çıkarıldı
+! Üç ayrı değişken vardır. İçteki, dıştakini değiştirmez; yalnızca gizler.
+
+# 8.6
+Her sınıf kendi scope'unu oluşturur. Üye fonksiyon sınıfın dışında tanımlanırken adın önüne `SınıfAdı::` yazılır. Sınıfın içindeki tiplere de `::` ile ulaşılır.
+- Nesne ve reference ile `.`, pointer ile `->` kullanılır.
+~~~run 33
+class rectangle {
+public:
+    typedef int unit;
+    void area();
+    void set(unit wd, unit ht);
+private:
+    unit width;
+    unit height;
+};
+
+void rectangle::set(unit wd, unit ht) {
+    width = wd;
+    height = ht;
+}
+void rectangle::area() {
+    std::cout << "The area: " << width * height;
+}
+
+int main() {
+    rectangle obj;
+    rectangle::unit x{4}, y{5};
+    obj.set(x, y);
+    obj.area();
+}
+~~~
+> The area: 20
+? Sınıf dışındaki tanımda `rectangle::` yazılmazsa ne olur?
+* Üye fonksiyon değil, ayrı bir fonksiyon tanımlanmaya çalışılır
+- Derleyici sınıfı kendisi bulur
+- Fonksiyon static olur
+- Fonksiyon private olur
+! `void area() {...}` sınıfla ilgisi olmayan bir fonksiyondur. `width` ve `height` adlarını tanımadığı için burada derlenmez.
+
+# 8.7
+`static` kelimesi yazıldığı yere göre farklı iş yapar. Ortak nokta: hepsinin ömrü program boyunca sürer.
+Aynı addaki yerel değişken global olanı gizlerse, global olana `::val` ile ulaşılır.
+- **Global**: bütün projeden, başka dosyada `extern` ile görünür.
+- **Static global**: yalnızca bulunduğu dosyadan görünür.
+- **Static local**: yalnızca fonksiyondan görünür, ama değerini çağrılar arasında korur. Bir kez başlatılır.
+- **Static data member**: sınıfın bütün nesneleri tarafından paylaşılır.
+~~~run 42
+int getNextID() {
+    static int nextID = 1000;     // yalnızca ilk çağrıda başlatılır
+    return nextID++;
+}
+
+class Test {
+public:
+    static int y;                 // bütün nesneler için tek
+    void increase() { y++; }
+};
+int Test::y = 2;
+
+int main() {
+    std::cout << getNextID() << ' ';
+    std::cout << getNextID() << ' ';
+    Test obj1, obj2;
+    obj1.increase();
+    obj2.increase();
+    std::cout << Test::y;
+}
+~~~
+> 1000 1001 4
+? Static local değişkenin normal yerel değişkenden farkı nedir?
+* Değerini çağrılar arasında korur
+- Fonksiyon dışından da görünür
+- Her çağrıda sıfırlanır
+- Yalnızca `int` olabilir
+! Görünürlüğü yereldir, ama ömrü program boyuncadır.
+? Bir `.cpp` dosyasında global düzeyde `static int Counter = 0;` yazmak ne sağlar?
+* Başka dosyalar bu değişkene ulaşamaz
+- Değişken sabit olur
+- Her fonksiyon kendi kopyasını alır
+- Değişken fonksiyon bitince silinir
+! Global düzeydeki `static`, görünürlüğü o dosyayla sınırlar ve ad çakışmasını önler.
+
+# 8.8
+**Abstraction**, kullanıcı için önemli olanı gösterip ayrıntıyı saklamaktır. ATM'de kart takar ve tutar seçersin; banka ağının mesajlarını görmezsin.
+- Şu soruyu yanıtlar: "Kullanıcı bu nesneyle ne yapabilmeli?"
+- İç ayrıntı değişince kullanan kod etkilenmez.
+~~~frag 46
+savings.deposit(2500);      // kullanıcının gördüğü
+savings.balance();
+// saklanan: veritabanı tabloları, ağ protokolü ...
+~~~
+? Hangisi BankAccount'u kullananların görmesi gerekmeyen bir ayrıntıdır?
+* Bakiyenin saklandığı veritabanı tablosu
+- Para yatırma
+- Para çekme
+- Bakiyeyi okuma
+! Kullanıcı hesapla ne yapabileceğini bilmelidir; verinin nerede saklandığını değil.
+
+# 8.9
+**Encapsulation**, veriyi ve onunla çalışan fonksiyonları tek sınıfta toplar ve veriye doğrudan erişimi kısıtlar. Yaygın yol, veriyi private yapıp gerekiyorsa getter ve setter sunmaktır.
+- Setter içinde gelen değeri denetle.
+- Her alana setter yazma; kimlik numarası gibi sabit kalması gerekenlere hiç yazma.
+~~~run 49
+class Programmer {
+private:
+    std::string name;
+public:
+    void setName(const std::string& n) {
+        if (!n.empty()) { name = n; }      // denetle
+    }
+    std::string getName() const { return name; }
+};
+
+int main() {
+    Programmer p;
+    p.setName("Ada");
+    p.setName("");                         // reddedilir
+    std::cout << p.getName();
+}
+~~~
+> Ada
+? Hangi alan için setter yazmaktan kaçınmalısın?
+* Nesnenin kimlik numarası (ID)
+- Kişinin e-posta adresi
+- Ürünün fiyatı
+- Pencerenin başlığı
+! Oluştuktan sonra değişmemesi gereken değere setter vermek, bozulmasına kapı açar.
+
+# 8.10
+**Information hiding**, ileride değişebilecek kararları dışarıdan saklamaktır. Bakiye bugün kuruş cinsinden `int` olabilir, yarın işlem listesi olabilir. Karar saklıysa değişiklik az yerde kalır.
+- Encapsulation sınırı çizer; information hiding sınırın arkasında ne kalacağına karar verir.
+~~~frag 53
+class BankAccount {
+public:
+    int balance() const;      // söz verilen
+private:
+    int balanceCents_;        // değişebilecek karar
+};
+~~~
+? Information hiding'in asıl kazancı nedir?
+* İç karar değişince düzeltilecek yer azalır
+- Program daha az bellek kullanır
+- Kod şifrelenir
+- Bütün üyeler public olabilir
+! Dışarısı ayrıntıya bağlı değilse, ayrıntının değişmesi dışarıyı bozmaz.
+
+# 8.11
+Sınıfın **sorumluluğu**, var olma nedenidir: ne bilmeli, ne yapmalı? BankAccount bakiyeyi günceller; aylık PDF raporu biçimlendirmek veya e-posta göndermek onun işi değildir.
+- Kuralı, koruduğu verinin yanına koy.
+- Ad sorumluluğu göstermelidir: `process()` yerine `withdraw(int cents)`.
+~~~frag 58
+process();            // zayıf: ne yapıyor?
+withdraw(int cents);  // açık: işlem ve birim belli
+~~~
+? Hangisi BankAccount sınıfına **uymaz**?
+* Uygulamadaki bütün e-postaları göndermek
+- Geçersiz çekimi reddetmek
+- Bakiyeyi bildirmek
+- Geçerli yatırmayı kabul etmek
+! E-posta göndermek ayrı bir iştir. Odaklı sınıfı anlamak, denemek ve değiştirmek daha kolaydır.
+
+# 8.12
+**Invariant**, nesnenin uyması gereken kuraldır: `balanceCents_ ≥ 0`. Constructor kuralı kurar, public işlemler korur. Geçersiz istek, durumu değiştirmeden reddedilir.
+- Veri public olursa herkes kuralı bozabilir.
+- Kuralı önce düz cümleyle yaz, sonra kodla.
+~~~run 64
+class BankAccount {
+public:
+    BankAccount(int openingCents) : balanceCents_{openingCents} {
+        if (openingCents < 0) {
+            throw std::invalid_argument{"negative balance"};
+        }
+    }
+    bool withdraw(int cents) {
+        if (cents <= 0 || cents > balanceCents_) {
+            return false;                  // durum değişmez
+        }
+        balanceCents_ -= cents;
+        return true;
+    }
+    int balance() const { return balanceCents_; }
+private:
+    int balanceCents_;
+};
+
+int main() {
+    BankAccount savings{50000};
+    std::cout << savings.withdraw(100000) << ' ' << savings.balance();
+}
+~~~
+> 0 50000
+? `withdraw` neden denetimi çıkarmadan **önce** yapar?
+* Ret durumunda nesne önceki geçerli hâlinde kalsın diye
+- Daha hızlı çalıştığı için
+- `return false` yalnızca başta yazılabildiği için
+- `const` olması gerektiği için
+! Önce değiştirip sonra denetlesen, invariant bir an için bozulur ve geri almak gerekir.
+
+# 8.13
+**UML class diagram**, sınıfı üç bölmede gösterir: ad, attribute'lar, metotlar. Görünürlük işaretleri `+` public, `-` private, `#` protected'dır. `~` (package) işaretinin C++'ta doğrudan karşılığı yoktur.
+- UML'de önce ad, sonra tip yazılır: `cents : Integer`.
+- UML bir model, C++ onun uygulamasıdır; bazı ayrıntılar bilerek yazılmaz.
+~~~frag 74
+// UML:  - balanceCents_ : Integer
+//       + deposit(cents : Integer) : Boolean
+//       + balance() : Integer
+class BankAccount {
+public:
+    bool deposit(int cents);
+    int balance() const;
+private:
+    int balanceCents_;
+};
+~~~
+? UML'deki `+ withdraw(cents : Integer) : Boolean` satırının C++ karşılığı hangisidir?
+* public altında `bool withdraw(int cents);`
+- private altında `bool withdraw(int cents);`
+- public altında `int withdraw(bool cents);`
+- public altında `void withdraw();`
+! `+` public demektir. Dönüş tipi, parantezden sonra yazılandır.
+
+# 8.14
+**Association** iki sınıf arasında anlamlı bir bağ gösterir. **Multiplicity** "kaç tane?" sorusunu yanıtlar: `1` tam bir, `0..1` sıfır veya bir, `0..*` sıfır veya çok, `1..*` bir veya çok.
+- Bağı iki uçtan iki cümleyle oku.
+- Gereksinimden tasarıma: "bir banka hesabı" sınıf adayı, "sahibi ve bakiyesi var" attribute adayı, "para yatırır" işlem adayı, "asla negatif olmaz" invariant adayıdır.
+~~~frag 78
+Customer  1 ------------ 0..*  BankAccount
+
+Bir Customer sıfır veya çok BankAccount sahibi olabilir.
+Her BankAccount tam bir Customer'a aittir.
+~~~
+? "Bakiye asla negatif olmaz" gereksinimi tasarımda neye dönüşür?
+* Invariant
+- Multiplicity
+- Yeni bir sınıf
+- Association
+! Her zaman doğru kalması gereken kural, sınıfın invariant'ıdır.

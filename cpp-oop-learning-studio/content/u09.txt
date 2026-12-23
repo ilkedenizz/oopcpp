@@ -1,0 +1,467 @@
+# 9.1
+Her nesne oluşur, kullanılır ve yok olur. **Constructor**, nesne oluşurken çalışır ve ilk geçerli durumunu kurar. Adı sınıfla aynıdır ve dönüş tipi yoktur.
+- Constructor olmazsa çağıran birkaç kurulum adımını hatırlamak zorunda kalır.
+~~~run 7
+class BankAccount {
+public:
+    BankAccount(std::string owner, int cents)
+        : owner_{owner}, balance_{cents} {}
+    void show() const { std::cout << owner_ << ' ' << balance_; }
+private:
+    std::string owner_;
+    int balance_;
+};
+
+int main() {
+    BankAccount savings{"Ada", 5000};
+    savings.show();
+}
+~~~
+> Ada 5000
+? Constructor'ın dönüş tipi nedir?
+* Dönüş tipi yoktur
+- `void`
+- Sınıfın kendisi
+- `int`
+! `void` bile yazılmaz.
+
+# 9.2
+**Default constructor** argümansız çağrılabilen constructor'dır; "hiçbir şey yapmaz" demek değildir. Üyenin yanına yazılan `{0}` yedek değerdir. `= default`, derleyiciden sıradan constructor'ı üretmesini ister.
+- Başka bir constructor üyeye değer verirse yedek değer kullanılmaz.
+~~~run 12
+class Counter {
+private:
+    int value_{0};                       // yedek değer
+public:
+    Counter() = default;                 // yedeği kullanır
+    Counter(int start) : value_{start} {}
+    int value() const { return value_; }
+};
+
+int main() {
+    Counter a;
+    Counter b{10};
+    std::cout << a.value() << ' ' << b.value();
+}
+~~~
+> 0 10
+? `Counter() = default;` ile `int value_{0};` birlikte varken `Counter a;` hangi değerle başlar?
+* 0
+- Belirsiz bir değerle
+- 10
+- Derlenmez
+! `= default` constructor, üyenin yanındaki yedek değeri kullanır.
+
+# 9.3
+**Initializer list**, üyeleri ilk değerleriyle *yaratır* ve constructor gövdesinden önce çalışır. Gövdedeki `owner_ = owner;` ise zaten oluşmuş üyeye *atama* yapar.
+Fark, `const` ve reference üyelerde zorunlu hâle gelir: const'a sonradan atama yapılamaz, reference da sonradan bağlanamaz. İlk değerlerini en baştan almaları gerekir.
+- Üyelerin nasıl başladığını initializer list'te belirt; bunu alışkanlık edin.
+~~~run 18
+class ConstRef {
+public:
+    ConstRef(int ii) : i(ii), ci(ii), ri(i) {}
+    void show() const { std::cout << i << ' ' << ci << ' ' << ri; }
+private:
+    int i;
+    const int ci;      // başlatılmalı
+    int& ri;           // başlatılmalı
+};
+
+int main() {
+    ConstRef r(7);
+    r.show();
+}
+~~~
+> 7 7 7
+? `const int ci;` üyesi varken constructor gövdesine `ci = ii;` yazılırsa ne olur?
+* Derleme hatası: const'a atama yapılamaz
+- `ci` bir kez atanabilir, sorun olmaz
+- `ci` 0 kalır
+- Çalışırken hata oluşur
+! Gövdeye gelindiğinde `ci` zaten başlatılmış olmalıdır. Değerini initializer list'te almalıydı.
+? Initializer list ne zaman çalışır?
+* Constructor gövdesinden önce
+- Constructor gövdesinden sonra
+- Yalnızca const üyeler varsa
+- Nesne ilk kullanıldığında
+! Üyeler ilk değerlerini gövde başlamadan alır.
+
+# 9.4
+Bir sınıf birden çok constructor sunabilir; argümanlar hangisinin çalışacağını belirler. **Delegating constructor**, işi başka bir constructor'a devreder ve aynı kodun tekrarını önler.
+~~~run 31
+class Color {
+public:
+    Color() : Color{0, 0, 0} {}                 // devreder
+    Color(int r, int g, int b)
+        : red_{r}, green_{g}, blue_{b} {}
+    void show() const {
+        std::cout << red_ << ',' << green_ << ',' << blue_ << ' ';
+    }
+private:
+    int red_, green_, blue_;
+};
+
+int main() {
+    Color black;
+    Color sun{255, 200, 0};
+    black.show();
+    sun.show();
+}
+~~~
+> 0,0,0 255,200,0
+? `Color() : Color{0, 0, 0} {}` ne yapar?
+* Üç parametreli constructor'ı çağırır
+- İçeride ikinci bir Color nesnesi oluşturur
+- Sonsuz döngüye girer
+- Copy constructor'ı çağırır
+! Delegation tek nesneyi kurar; asıl iş üç parametreli constructor'da yapılır.
+
+# 9.5
+Başarıyla oluşan her nesne sınıfın invariant'ına uymalıdır. Constructor geçersiz değeri reddeder veya düzeltir.
+- Yaygın hatalar: temel tipte üyeyi başlatmamak, kurulumun bitmesini çağırana bırakmak, her şeyi gövdede atamak, geçersiz durumla bitirmek.
+~~~run 32
+class Account {
+public:
+    Account(int cents) : balance_{cents < 0 ? 0 : cents} {}   // düzeltir
+    int balance() const { return balance_; }
+private:
+    int balance_;
+};
+
+int main() {
+    Account a{-50};
+    std::cout << a.balance();
+}
+~~~
+> 0
+? Hangisi yaygın bir constructor hatasıdır?
+* Nesneyi oluşturup kurulumu çağıranın bitirmesini beklemek
+- Üyeleri initializer list'te başlatmak
+- Geçersiz değeri reddetmek
+- Birden çok constructor sunmak
+! Unutulan bir kurulum adımı, yarım kalmış bir nesne demektir.
+
+# 9.6
+**Destructor** nesnenin ömrü biterken otomatik çalışır. Adı `~Sınıf` biçimindedir, parametre almaz, dönüş tipi yoktur; bir sınıfta yalnızca bir tane olur. Genellikle nesnenin aldığı kaynağı bırakır.
+- Normalde elle çağrılmaz.
+- Temel tipteki üyeler için yapılacak iş yoktur; pointer üyenin gösterdiği belleği destructor gövdesinde sen silersin.
+~~~run 23
+class Trace {
+public:
+    Trace()  { std::cout << "created\n"; }
+    ~Trace() { std::cout << "destroyed\n"; }
+};
+
+void demo() {
+    Trace item;
+    std::cout << "using\n";
+}
+
+int main() {
+    demo();
+}
+~~~
+> created
+> using
+> destroyed
+? Bir sınıfta kaç destructor olabilir?
+* Bir
+- Constructor sayısı kadar
+- İstendiği kadar, parametreleri farklıysa
+- Üye sayısı kadar
+! Destructor parametre almaz, bu yüzden overload edilemez.
+
+# 9.7
+Destructor çağrısı kodda görünmez; onu kapanan `}` işaretinden okursun. Kural: **son kurulan ilk yıkılır**.
+- Aynı scope'taki yerel nesneler kurulma sırasının tersiyle yıkılır.
+- İç bloktaki nesne, blok bitince ölür.
+- Yıkımda önce destructor gövdesi çalışır, sonra üyeler kurulma sırasının tersiyle yıkılır.
+~~~run 28
+class Line {
+public:
+    Line() : length(0.0) {}
+    Line(double len) : length(len) {}
+    void setLength(double len) { length = len; }
+    ~Line() { std::cout << "An object with length " << length << " is out!\n"; }
+private:
+    double length;
+};
+
+int main() {
+    Line line1, line2(10.0);
+    line1.setLength(6.0);
+}
+~~~
+> An object with length 10 is out!
+> An object with length 6 is out!
+? Bu kod ne yazdırır?
+~~~ask
+class T {
+public:
+    T(char c) : c_{c} { std::cout << '+' << c_ << ' '; }
+    ~T() { std::cout << '-' << c_ << ' '; }
+private:
+    char c_;
+};
+
+int main() {
+    T a{'a'};
+    {
+        T b{'b'};
+    }
+    T c{'c'};
+}
+~~~
+* +a +b -b +c -c -a
+- +a +b +c -c -b -a
+- +a +b -b +c -a -c
+- +a -a +b -b +c -c
+! `b` iç blokla birlikte ölür. Kalanlar ters sırayla yıkılır: önce `c`, sonra `a`.
+? Bir nesne yıkılırken üyeler ile destructor gövdesi hangi sırayla ilerler?
+* Önce gövde, sonra üyeler ters sırayla
+- Önce üyeler, sonra gövde
+- Hepsi aynı anda
+- Sıra derleyiciye bağlıdır
+! En son tamamlanan parça ilk yıkılır; bu yüzden gövde öncedir.
+
+# 9.8
+Üye fonksiyon bir nesne üzerinde çalışır. **`this`** o nesnenin adresidir (pointer); **`*this`** nesnenin kendisidir.
+`count.increment().increment()` zinciri, fonksiyon `Counter&` döndürüp `return *this;` yaptığı için aynı nesnede devam eder. Reference yerine `Counter` dönseydi ikinci çağrı bir kopyayı artırırdı.
+- Parametre ile üye aynı adı taşıyorsa üyeyi `this->name` seçer.
+- `this->name` ile `(*this).name` aynıdır.
+~~~run 37
+class Counter {
+public:
+    Counter& increment() {
+        ++value_;
+        return *this;          // nesnenin kendisi
+    }
+    int value() const { return value_; }
+private:
+    int value_{0};
+};
+
+int main() {
+    Counter count;
+    count.increment().increment();
+    std::cout << count.value();
+}
+~~~
+> 2
+? Bu kod ne yazdırır? (`increment` bu kez reference döndürmüyor)
+~~~ask
+class Counter {
+public:
+    Counter increment() { ++value_; return *this; }
+    int value() const { return value_; }
+private:
+    int value_{0};
+};
+
+int main() {
+    Counter count;
+    count.increment().increment();
+    std::cout << count.value();
+}
+~~~
+* 1
+- 2
+- 0
+- Derlenmez
+! İlk çağrı `count`'u artırır ve kopyasını döndürür. İkinci çağrı o kopyayı artırır.
+? `this` ile `*this` arasındaki fark nedir?
+* `this` adres, `*this` nesnenin kendisidir
+- İkisi aynıdır
+- `this` nesne, `*this` adrestir
+- `*this` her zaman bir kopyadır
+! `this` bir pointer'dır; dereference edince nesneye ulaşırsın. Dikkat: Lecture 6'nın 37. slaytı `*this` için "adres" diyor, bu yanlış.
+
+# 9.9
+Fonksiyonun sonundaki `const`, "nesneyi değiştirmem" sözüdür ve derleyici bunu denetler. `const` nesne veya `const` reference üzerinden yalnızca const üye fonksiyonlar çağrılabilir.
+- Okuyan fonksiyona (observer) `const` yaz; değiştirene yazma.
+- const reference nesneyi dondurmaz; yalnızca o ad üzerinden değişikliği engeller.
+~~~run 41
+class BankAccount {
+public:
+    int balance() const { return balance_; }      // observer
+    void deposit(int amount) { balance_ += amount; }
+private:
+    int balance_{0};
+};
+
+int main() {
+    BankAccount account;
+    const BankAccount& view{account};
+    // view.deposit(100);        // derlenmez
+    account.deposit(100);        // serbest
+    std::cout << view.balance();
+}
+~~~
+> 100
+? `const BankAccount savings;` için hangisi derlenir?
+* `savings.balance();`
+- `savings.deposit(100);`
+- İkisi de
+- Hiçbiri
+! `balance()` const'tır. `deposit()` nesneyi değiştirebileceği için reddedilir.
+
+# 9.10
+**Static data member** nesnelere değil sınıfa aittir; bütün nesneler aynı değeri paylaşır. **Static member function** belirli bir nesne üzerinde çalışmaz, bu yüzden `this`'i yoktur ve sıradan üyelere doğrudan ulaşamaz. `Sınıf::fonksiyon()` diye çağrılır.
+- const olmayan static üyeye sınıf içinde değer vermek için `inline` gerekir. Slaytta bu kelime eksik; Hata Avı bölümünde çalışacaksın.
+~~~run 46
+class Ticket {
+public:
+    Ticket() : id_{++nextId_} {}
+    int id() const { return id_; }
+    static int createdCount() { return nextId_; }
+private:
+    int id_;                          // her nesnede ayrı
+    inline static int nextId_{0};     // sınıfta tek
+};
+
+int main() {
+    Ticket a, b, c;
+    std::cout << b.id() << ' ' << Ticket::createdCount();
+}
+~~~
+> 2 3
+? `static int createdCount()` içinde neden `id_` doğrudan okunamaz?
+* Hangi nesnenin `id_`'si olduğu belli değildir
+- `id_` private'tır
+- Static fonksiyon hiçbir üyeyi okuyamaz
+- `id_` const değildir
+! Static fonksiyonun `this`'i yoktur. Static üyelere ise ulaşabilir.
+
+# 9.11
+**Value semantics**: nesne bir değer gibi davranır; kopyası bağımsızdır.
+`=` işareti iki farklı iş yapabilir. Yeni bir nesne oluşuyorsa **copy constructor**, nesne zaten varsa **copy assignment** çalışır. İşarete değil, soldaki nesnenin yeni olup olmadığına bak.
+- `Playlist copy{original};` copy construction'dır; `=` ile yazılsa da öyledir.
+- `second = first;` copy assignment'tır; `second`'ın eski değeri gider.
+~~~run 50
+std::vector<int> original{1, 2};
+std::vector<int> copy = original;     // copy construction
+copy.push_back(3);                    // original etkilenmez
+
+std::vector<int> other{9};
+other = original;                     // copy assignment
+std::cout << original.size() << ' ' << copy.size() << ' ' << other.size();
+~~~
+> 2 3 2
+? `MyClass baz = foo;` satırında hangisi çalışır?
+* Copy constructor
+- Copy assignment
+- Default constructor, sonra assignment
+- Destructor
+! `baz` bu satırda oluşuyor. Bu yüzden `=` olsa da copy construction'dır.
+? `foo` ve `bar` zaten varken `foo = bar;` hangisini çalıştırır?
+* Copy assignment
+- Copy constructor
+- Move constructor
+- Delegating constructor
+! Yeni nesne oluşmuyor; var olan `foo`'nun değeri değişiyor.
+
+# 9.12
+Kendin yazmazsan derleyici, üyeleri tek tek kopyalayan bir **implicit copy constructor** sağlar. Üye bir pointer ise bu yalnızca *adresi* kopyalar: iki nesne aynı belleği gösterir, biri silince diğeri dangling kalır.
+Çözüm **derin kopya**: yeni nesne kendi belleğini ayırır. Copy assignment'ta ayrıca eski belleği silmek ve kendine atamayı (`a = a`) hesaba katmak gerekir.
+- `operator=` sırası: kendine atama mı denetle, yenisini ayır, eskisini sil, `*this` döndür.
+~~~run 57
+class MyClass {
+private:
+    std::string* ptr;
+public:
+    MyClass(const std::string& s = "") { ptr = new std::string(s); }
+    MyClass(const MyClass& x) { ptr = new std::string(*x.ptr); }   // derin kopya
+    MyClass& operator=(const MyClass& x) {
+        if (this != &x) {                          // kendine atama?
+            std::string* newptr = new std::string(*x.ptr);
+            delete ptr;
+            ptr = newptr;
+        }
+        return *this;
+    }
+    ~MyClass() { delete ptr; }
+    void set(const std::string& s) { *ptr = s; }
+    std::string get() const { return *ptr; }
+};
+
+int main() {
+    MyClass foo{"A"};
+    MyClass bar{foo};
+    bar.set("B");
+    std::cout << foo.get() << ' ' << bar.get();
+}
+~~~
+> A B
+? `string* ptr` üyesi olan sınıfta derleyicinin ürettiği copy constructor neden yetmez?
+* Yalnızca adresi kopyalar; iki nesne aynı belleği paylaşır
+- Pointer üyeleri atlar
+- Nesneyi taşır, kaynak boşalır
+- Derleyici pointer üyeli sınıfa constructor üretmez
+! Destructor'da `delete ptr;` de varsa aynı bellek iki kez silinmeye çalışılır.
+? `operator=` içindeki `if (this != &x)` neyi önler?
+* Nesnenin kendisine atanmasında gereksiz ve riskli işlemi
+- Null pointer atanmasını
+- Farklı tipte nesne atanmasını
+- Nesnenin kopyalanmasını
+! `a = a` durumunda kaynak ile hedef aynı nesnedir; kendi belleğini silip değiştirmeye gerek yoktur.
+
+# 9.13
+**Lvalue**, adı ve kalıcı adresi olan nesnedir. **Rvalue** ise geçici değerdir: `10`, `x + 5`, fonksiyonun döndürdüğü geçici nesne. Ayrım değişkene değil, ifadeye bakar.
+`int&` lvalue'ya, `int&&` (**rvalue reference**) rvalue'ya bağlanır. Buradaki `&&` mantıksal VE değildir; tipin parçasıdır.
+- Lvalue atamanın solunda durabilir; `10 = x;` geçersizdir.
+~~~run 61
+int x = 10;           // x lvalue, 10 rvalue
+int& ref = x;         // int& lvalue'ya bağlanır
+// int& ref2 = 10;    // derlenmez
+int&& rref = 10;      // int&& rvalue'ya bağlanır
+ref = 20;
+std::cout << x << ' ' << rref;
+~~~
+> 20 10
+? `int x = 10;` varken hangisi derlenmez?
+* `int& r = 10;`
+- `int&& r = 10;`
+- `int& r = x;`
+- `int r = x + 5;`
+! `int&`, geçici bir değere bağlanamaz.
+? `x + 5` ifadesi nedir?
+* Rvalue: geçici bir sonuç
+- Lvalue: içinde `x` var
+- Rvalue reference
+- Pointer
+! `x`'in adı olması yetmez. Toplamın sonucu, adı ve kalıcı adresi olmayan geçici bir değerdir.
+
+# 9.14
+Kopyalamak kaynağı korur, **move** kaynağın iç kaynağını hedefe devreder. Artık gerekmeyen büyük bir nesnede pahalı derin kopyayı önler.
+**`std::move` tek başına hiçbir şey taşımaz**; yalnızca nesneyi rvalue'ya çevirir ve taşıma işlemini seçtirir. Taşınan kaynak ölmez: geçerli ama değeri belirsiz olabilen (**moved-from**) bir nesnedir. Ona yeni değer atayabilirsin, eski değerine güvenemezsin.
+- İmzalar: `MyClass(MyClass&&)` ve `MyClass& operator=(MyClass&&)`.
+- **Copy elision**: derleyici gereksiz kopya ve taşımayı hiç yapmayabilir. `Data d1 = createData();` satırında move constructor görünmeyebilir.
+~~~run 68
+class Number {
+private:
+    int value;
+public:
+    Number(int val) : value(val) { std::cout << "Constructed "; }
+    Number(const Number& other) : value(other.value) { std::cout << "Copied "; }
+    Number(Number&& other) : value(other.value) { std::cout << "Moved "; }
+};
+
+int main() {
+    Number n1(10);
+    Number n2 = std::move(n1);
+    Number n3 = n1;
+}
+~~~
+> Constructed Moved Copied
+? `std::move(source)` tek başına ne yapar?
+* `source`'u rvalue'ya çevirir; taşımayı seçilen işlem yapar
+- Baytları hemen yeni yere taşır
+- `source`'u yok eder
+- `source`'un derin kopyasını döndürür
+! Taşımayı move constructor veya move assignment yapar.
+? `destination = std::move(source);` sonrasında `source` için hangisi güvenlidir?
+* Ona yeni bir değer atamak
+- Eski değerini koruduğunu varsaymak
+- Her tipte kesinlikle boş olduğunu varsaymak
+- Destructor'ının çalışmayacağını varsaymak
+! Kaynak yaşıyor ve geçerli, ama değeri belirtilmemiş olabilir. Destructor'ı sonra yine çalışır.

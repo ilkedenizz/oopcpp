@@ -1,0 +1,364 @@
+# 5.1
+= Şimdiye kadar programlar yukarıdan aşağı her satırı çalıştırdı. Gerçek programlar karar verir: "Not 90 ve üstüyse A yaz, değilse devam et." Bu kararı `if` verir.
+= `if (soru)` cevabı doğruysa süslü parantezin içini çalıştırır, değilse atlar. `else` "değilse bunu yap" demektir.
+= Birkaç seçenek varsa sorular **sırayla** sorulur. İlk "evet"te durulur ve kalanlar hiç sorulmaz. Bu yüzden sıralama önemlidir.
+~ Metro turnikesi gibi: kartını okutursun, bakiye yeterse geçersin, yetmezse uyarı görürsün. İkisi birden olmaz.
+: int score{78} | Denenecek not.
+: char grade{} | Sonucun konacağı yer.
+: if (score >= 90) | 78 ≥ 90 mı? Hayır, atla.
+: else if (score >= 80) | 78 ≥ 80 mi? Hayır.
+: else if (score >= 70) | 78 ≥ 70 mi? Evet.
+: grade = 'C' | Bu dal çalışır ve zincir biter.
+: else { | Hiçbiri doğru olmasaydı buraya gelinirdi.
+: std::cout | Sonuç: C.
+h Zincirde ilk doğru cevapta duruluyordu. 95 için en üstteki sorunun cevabı ne?
++ Kargo ücreti hesaplayalım. Dikkat: ikinci soruya gelindiyse tutarın 500'den az olduğu zaten bellidir, yeniden sormaya gerek yoktur.
+~~~run
+int total{320};
+if (total >= 500) {
+    std::cout << "kargo bedava";
+} else if (total >= 200) {
+    std::cout << "kargo 20 TL";
+} else {
+    std::cout << "kargo 40 TL";
+}
+~~~
+> kargo 20 TL
+@soru Bu kod ne yazdırır?
+~~~
+int x{-3};
+if (x > 0) { std::cout << "arti"; }
+else if (x == 0) { std::cout << "sifir"; }
+else { std::cout << "eksi"; }
+~~~
+% eksi
+! İlk iki soru yanlış olduğu için `else` çalışır.
+@kod Sayı çiftse `cift`, tekse `tek` yazdır.
+~~~
+int n{7};
+//? if-else yaz
+if (n % 2 == 0) {
+    std::cout << "cift";
+} else {
+    std::cout << "tek";
+}
+//.
+~~~
+> tek
+i Çift sayının 2'ye bölümünden kalanı 0'dır.
+@duzelt 95 alan öğrenci C görüyor. Koşulların sırasını düzelt.
+~~~
+int score{95};
+//? en dar koşul en üstte olmalı
+//- if (score >= 70) {
+//-     std::cout << "C";
+//- } else if (score >= 80) {
+//-     std::cout << "B";
+//- } else if (score >= 90) {
+//-     std::cout << "A";
+//- }
+if (score >= 90) {
+    std::cout << "A";
+} else if (score >= 80) {
+    std::cout << "B";
+} else if (score >= 70) {
+    std::cout << "C";
+}
+//.
+~~~
+> A
+i İlk doğru koşulda durulur. 95, 70'ten de büyüktür.
+# 5.2
+= Bir menüde 1, 2, 3 seçenekleri varsa hep aynı değeri farklı sayılarla karşılaştırırsın. `switch` bunu düzenli yazmanın yoludur: değere bakar ve doğrudan eşleşen `case`'e atlar.
+= Ama dikkat: `case` bir kapı değil, bir **başlangıç noktasıdır**. Oraya atladıktan sonra aşağı doğru akmaya devam eder. Durması için `break` yazman gerekir. Unutursan sonraki case de çalışır (**fallthrough**).
+~ Asansör gibi düşün: tuşa basınca o kata gidersin. `break` ise "burada in" demektir. İnmezsen bir sonraki kata da uğrarsın.
+: int option{2} | Kullanıcının seçimi.
+: switch (option) | Değere bakılır.
+: case 1 | Eşleşmedi, atlanır.
+: case 2 | Eşleşti, çalışma buradan başlar.
+: "Save | Yazdırılır.
+: break | switch'ten çıkılır.
+: default | Hiçbir case tutmasaydı burası çalışırdı.
+h `case 1`'in sonunda `break` var mı? Yoksa akış nereye gider?
++ Fallthrough bazen işe yarar: birkaç değer aynı sonucu versin istersen case'leri art arda yazarsın.
+~~~run
+int day{7};
+switch (day) {
+case 6:
+case 7:
+    std::cout << "hafta sonu";
+    break;
+default:
+    std::cout << "hafta ici";
+}
+~~~
+> hafta sonu
+@soru Bu kod ne yazdırır?
+~~~
+char c{'b'};
+switch (c) {
+case 'a': std::cout << 1; break;
+case 'b': std::cout << 2; break;
+case 'c': std::cout << 3; break;
+}
+~~~
+% 2
+! `'b'` ile eşleşen case çalışır ve `break` ile biter.
+@duzelt Seçenek 1 iken yalnızca `Ac` yazmalı.
+~~~
+int option{1};
+switch (option) {
+case 1:
+    std::cout << "Ac";
+//? eksik satırı ekle
+    break;
+//.
+case 2:
+    std::cout << "Kaydet";
+    break;
+}
+~~~
+> Ac
+i Akış bir sonraki case'e geçiyor.
+@kod `op` karakterine göre `a` ve `b` üzerinde +, - veya * işlemini yapan bir switch yaz. Bilinmeyen işaret için `hata` yazdır.
+~~~
+int a{6}, b{3};
+char op{'*'};
+//? switch yaz
+switch (op) {
+case '+':
+    std::cout << a + b;
+    break;
+case '-':
+    std::cout << a - b;
+    break;
+case '*':
+    std::cout << a * b;
+    break;
+default:
+    std::cout << "hata";
+}
+//.
+~~~
+r switch
+> 18
+i case etiketleri tek tırnaklı karakterler: `case '+':`
+# 5.3
+= Bazen `if-else` ile yalnızca iki değerden birini seçmek istersin. Bunun kısa yolu `koşul ? a : b` yazımıdır. "Koşul doğru mu? Doğruysa a, değilse b" diye okunur.
+= `if`'ten farkı şudur: bu bir **expression**'dır, yani değer üretir. Bu yüzden doğrudan bir değişkene konabilir veya yazdırılabilir.
+~ Bir yol ayrımı tabelası: soru işareti "hangi taraf?" diye sorar, iki nokta iki yolu ayırır.
+: int a{8} | İlk sayı.
+: int b{5} | İkinci sayı.
+: int larger | 8 > 5 doğru, bu yüzden `?` sonrasındaki `a` seçilir.
+: std::cout | 8.
+h Önce soruyu cevapla: 3, 5'ten büyük mü? Yanlışsa iki noktanın hangi tarafı?
++ Metin seçerken çok kullanışlıdır. Aynı şeyi if-else ile yazsaydın beş satır sürerdi.
+~~~run
+int stock{0};
+std::cout << "Durum: " << (stock > 0 ? "var" : "tukendi");
+~~~
+> Durum: tukendi
+@soru Bu kod ne yazdırır?
+~~~
+int age{17};
+std::cout << (age >= 18 ? "gecer" : "gecemez");
+~~~
+% gecemez
+! 17 ≥ 18 yanlış, ikinci değer seçilir.
+@kod `a` ile `b`'den küçük olanı `smaller`'a koy. `?:` kullan.
+~~~
+int a{12};
+int b{9};
+//? koşullu ifade yaz
+int smaller{a < b ? a : b};
+//.
+std::cout << smaller;
+~~~
+r \?
+> 9
+i `a < b ? a : b`
+@kod Bir sayının mutlak değerini `?:` ile bul (hazır fonksiyon kullanmadan).
+~~~
+int n{-42};
+//? negatifse işaretini çevir
+int absolute{n < 0 ? -n : n};
+//.
+std::cout << absolute;
+~~~
+r \?
+> 42
+i Negatifse `-n`, değilse `n`.
+# 5.4
+= Aynı işi 100 kez yazmak yerine bilgisayara "bunu 100 kez yap" dersin. **for** döngüsünün üç parçası vardır: nereden başla, ne zamana kadar sür, her turun sonunda ne değişsin.
+= Sıra şöyledir: başlangıç (bir kez), koşul, gövde, güncelleme, koşul, gövde, güncelleme... Koşul yanlış olunca biter.
+= Bir listenin elemanlarını gezerken numaraya ihtiyacın yoksa **range-based for** daha rahattır: "listedeki her `score` için".
+~ Merdiven çıkmak gibi: 0. basamaktan başla, 5. basamağa gelmeden dur, her adımda bir basamak çık.
+: for (int i{0}; | `i` 0'dan başlar, 5'ten küçükken sürer, her turda bir artar.
+: std::cout << i | 0 1 2 3 4. Koşul `<` olduğu için 5 yazılmaz.
+: std::vector<int> scores | Üç notluk liste.
+: for (int score : scores) | Her turda sıradaki not `score`'a kopyalanır.
+: std::cout << score | Notları yazdırır.
+h `i` son turda kaç olur? O numarada bir kutu var mı?
++ Döngüyü adım adım elle izlemek en iyi alıştırmadır. Burada 1'den 4'e kadar topluyoruz ve her turda ara toplamı görüyoruz.
+~~~run
+int sum{0};
+for (int i{1}; i <= 4; ++i) {
+    sum += i;
+    std::cout << sum << ' ';
+}
+~~~
+> 1 3 6 10
+@soru Bu döngü gövdesini kaç kez çalıştırır?
+~~~
+int count{0};
+for (int i{2}; i < 6; ++i) { ++count; }
+std::cout << count;
+~~~
+% 4
+! i = 2, 3, 4, 5.
+@kod 10'dan 1'e kadar geriye doğru say.
+~~~
+//? geri sayan for yaz
+for (int i{10}; i >= 1; --i) {
+    std::cout << i << ' ';
+}
+//.
+~~~
+> 10 9 8 7 6 5 4 3 2 1
+i Başlangıç 10, koşul `i >= 1`, güncelleme `--i`.
+@kod Range-based for ile listedeki 50'den büyük sayıların kaç tane olduğunu bul.
+~~~
+std::vector<int> v{12, 75, 50, 99, 61};
+int count{0};
+//? her elemanı gez ve say
+for (int x : v) {
+    if (x > 50) {
+        ++count;
+    }
+}
+//.
+std::cout << count;
+~~~
+> 3
+i `for (int x : v)` ile gez, koşul doğruysa `++count`.
+# 5.5
+= Kaç tur döneceğini bilmediğin zamanlar olur: "Kullanıcı doğru şifreyi yazana kadar sor." Burada sayı değil, bir olay belirleyicidir. `while` bunun içindir: koşul doğru olduğu sürece tekrarla.
+= `while` önce sorar, sonra yapar; hiç çalışmayabilir. `do-while` önce yapar, sonra sorar; en az bir kez çalışır.
+= Döngünün bitebilmesi için gövdede koşulu değiştiren bir şey olmalıdır. Yoksa sonsuza kadar döner.
+~ `while`: yağmur yağıyorsa şemsiye aç; önce havaya bakarsın. `do-while`: çorbanın tadına bak, tuzu eksikse ekle ve yine bak; en az bir kez tatmak zorundasın.
+: int i{0} | Sayaç.
+: while (i < 3) | Önce sorar: 0 < 3 doğru.
+: std::cout << i | 0, 1, 2 yazılır.
+: ++i | Bu satır olmasa döngü hiç bitmezdi.
+: do { | Soru sormadan içeri girer.
+: std::cout << '*' | Bir yıldız yazar.
+: } while (i < 3) | i artık 3: yanlış, biter. Yıldız yine de bir kez yazıldı.
+h Menüyü göstermeden seçim sorabilir misin? Yani gövde en az kaç kez çalışmalı?
++ Sentinel örneği: kullanıcı -1 yazana kadar gelen sayıları topluyoruz. -1 bir veri değil, "bitti" işaretidir.
+~~~run <10 20 5 -1
+int n{};
+int sum{0};
+std::cin >> n;
+while (n != -1) {
+    sum += n;
+    std::cin >> n;
+}
+std::cout << sum;
+~~~
+> 35
+@soru Bu kod ne yazdırır?
+~~~
+int x{20};
+while (x > 5) { x = x / 2; }
+std::cout << x;
+~~~
+% 5
+! 20, 10, 5. 5 > 5 yanlış olduğu için durur.
+@kod 1'den başlayıp ikiye katlayarak 100'ü geçen ilk sayıyı bul.
+~~~
+int n{1};
+//? while yaz
+while (n <= 100) {
+    n = n * 2;
+}
+//.
+std::cout << n;
+~~~
+> 128
+i 100'ü geçmediği sürece ikiye katla.
+@duzelt Bu döngü hiç bitmiyor. 3 2 1 yazıp durmalı.
+~~~
+int n{3};
+while (n > 0) {
+    std::cout << n << ' ';
+//? koşulu değiştiren satırı ekle
+    --n;
+//.
+}
+~~~
+> 3 2 1
+i `n` hiç değişmiyor. (Sonsuz döngüyü çalıştırırsan uygulama birkaç saniye sonra durdurur.)
+# 5.6
+= Saatin yelkovanı bir tur atınca akrep bir adım ilerler. **İç içe döngüler** böyledir: dış döngünün her adımında iç döngü baştan sona döner.
+= Döngünün akışını iki kelimeyle değiştirebilirsin. `continue` "bu turu bırak, sıradakine geç", `break` "döngüyü tamamen bitir" demektir.
+= `break` yalnızca içinde bulunduğu en yakın döngüyü bitirir. İç döngüde yazarsan dış döngü sürer.
+~ Kitaplıkta aradığın kitabı bulana kadar bakarsın. Dergiyse `continue` (atla), aradığın kitapsa `break` (aramayı bitir).
+: std::vector<int> values | Denenecek sayılar.
+: int found{0} | Bulunan çift sayının yeri.
+: for (int value | Sırayla bakılır.
+: if (value < 0) | -3 ve -1 negatif.
+: continue | Bu turun kalanı atlanır.
+: if (value % 2 == 0) | 4 çift.
+: found = value | Sakla.
+: break | Aramayı bitir; 8'e hiç bakılmaz.
+h `continue` hangi turu atlıyor? Döngü ondan sonra bitiyor mu, sürüyor mu?
++ Yıldızlardan bir merdiven çizelim. Dış döngü satırı seçer, iç döngü o satırda kaç yıldız olacağını belirler.
+~~~run
+for (int row{1}; row <= 3; ++row) {
+    for (int i{0}; i < row; ++i) {
+        std::cout << '*';
+    }
+    std::cout << '\n';
+}
+~~~
+> *
+> **
+> ***
+@soru Bu kod ne yazdırır?
+~~~
+for (int i{1}; i <= 5; ++i) {
+    if (i == 4) { break; }
+    std::cout << i;
+}
+~~~
+% 123
+! 4'e gelince döngü tamamen biter.
+@kod 1–10 arasında 3'ün katlarını atlayarak sayıları yazdır. `continue` kullan.
+~~~
+for (int i{1}; i <= 10; ++i) {
+//? 3'ün katıysa atla
+    if (i % 3 == 0) {
+        continue;
+    }
+//.
+    std::cout << i << ' ';
+}
+~~~
+r continue
+> 1 2 4 5 7 8 10
+i `if (i % 3 == 0) { continue; }`
+@kod 1–3 çarpım tablosunu yazdır: her satırda bir sayının 1, 2 ve 3 katı, aralarında boşluk.
+~~~
+//? iki iç içe döngü
+for (int a{1}; a <= 3; ++a) {
+    for (int b{1}; b <= 3; ++b) {
+        std::cout << a * b << ' ';
+    }
+    std::cout << '\n';
+}
+//.
+~~~
+> 1 2 3
+> 2 4 6
+> 3 6 9
+i Satır sonu (`\n`) iç döngünün dışında, dış döngünün içinde olmalı.

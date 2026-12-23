@@ -1,0 +1,307 @@
+# 3.1
+= Beş öğrencinin notunu `not1`, `not2`, ... diye beş değişkende tutabilirsin. Ama 200 öğrenci olsaydı? **Array**, aynı tipten birçok değeri tek ad altında, bellekte yan yana tutar.
+= Elemanlara sıra numarasıyla (**index**) ulaşırsın. Numara 0'dan başlar, çünkü index "baştan kaç adım uzakta" demektir. İlk eleman sıfır adım uzaktadır.
+= Boyut baştan verilir ve sonradan değişmez.
+~ Posta kutuları gibi: yan yana, aynı boyda, numaralı. "2 numaralı kutu" dersen doğrudan oraya gidersin.
+: int b[5] | Beş `int`'lik yer. İlk ikisi 10 ve 20, verilmeyen üçü 0 olur.
+: b[2] = 85 | Üçüncü kutuya (index 2) 85 koyar.
+: for | `i` 0'dan başlar, 5'ten küçük olduğu sürece sürer: 0, 1, 2, 3, 4.
+: b[i] | Her turda sıradaki elemanı yazdırır.
+h Beş kutu var ve saymaya 0'dan başlıyoruz. Parmakla say.
++ Haftanın sıcaklıklarını düşün. Toplamak için her kutuyu sırayla gezip bir değişkende biriktiririz. Bu kalıbı çok kullanacaksın.
+~~~run
+int temps[]{20, 22, 19};
+int sum{0};
+for (int i{0}; i < 3; ++i) {
+    sum = sum + temps[i];
+}
+std::cout << sum;
+~~~
+> 61
+@soru Bu kod ne yazdırır?
+~~~
+int a[]{4, 8, 15, 16};
+std::cout << a[1];
+~~~
+% 8
+! Index 1 ikinci elemandır.
+@kod Array'in ilk ve son elemanını yazdır.
+~~~
+int v[]{7, 3, 9, 1, 6};
+//? ilk ve son elemanı yazdır
+std::cout << v[0] << ' ' << v[4];
+//.
+~~~
+> 7 6
+i Beş eleman varsa son index 4'tür.
+@kod En büyük elemanı bulup yazdır.
+~~~
+int v[]{7, 3, 9, 1, 6};
+int largest{v[0]};
+//? kalan elemanları gez, daha büyüğünü bulunca largest'ı güncelle
+for (int i{1}; i < 5; ++i) {
+    if (v[i] > largest) {
+        largest = v[i];
+    }
+}
+//.
+std::cout << largest;
+~~~
+> 9
+i İlk elemanı en büyük varsaydık. Diğerleriyle tek tek karşılaştır.
+# 3.2
+= 5 kutuluk bir array'de 5 numaralı kutu yoktur. Peki istersen ne olur? C++ seni durdurmaz. Kutuların bittiği yerden sonraki belleğe bakar veya yazar.
+= Orada başka bir değişkenin verisi olabilir. Onu bozabilirsin; program yanlış sonuç verebilir, çökebilir ya da şans eseri doğru görünebilir. Hepsine birden **undefined behavior** denir.
+= C++ neden denetlemiyor? Hız için. Denetimi yapmak senin sorumluluğundadır.
+~ Beş katlı binada 6. kata çıkmak için bir adım daha atmak gibi. Merdiven bitmiştir, ama kimse "dur" demez.
+: int testScores[5] | Geçerli index'ler 0, 1, 2, 3, 4.
+: testScores[4] = 95 | Son eleman. Geçerli.
+: testScores[5] = 95 | Altıncı kutu yok. Derlenebilir, ama ne olacağı belirsizdir.
+h Derleyicinin her zaman yakalayacağının garantisi yok. Sonuç hakkında C++ ne söz verir?
++ Güvenli yol: index'i kullanmadan önce sor. `index >= 0` ve `index < size` doğruysa eriş, değilse erişme.
+~~~run
+int scores[3]{50, 60, 70};
+int index{3};
+if (index >= 0 && index < 3) {
+    std::cout << scores[index];
+} else {
+    std::cout << "gecersiz index";
+}
+~~~
+> gecersiz index
+@soru 10 elemanlı bir array'de en büyük geçerli index kaçtır?
+% 9
+! N elemanda son index N − 1'dir.
+@duzelt Döngü array'in dışına taşıyor. Yalnızca geçerli elemanları gezsin.
+~~~
+int v[4]{1, 2, 3, 4};
+int sum{0};
+//? koşulu düzelt
+//- for (int i{0}; i <= 4; ++i) {
+for (int i{0}; i < 4; ++i) {
+//.
+    sum = sum + v[i];
+}
+std::cout << sum;
+~~~
+> 10
+i `i` 4 olduğunda hangi kutuya bakıyor?
+@kod Kullanıcının verdiği index geçerliyse elemanı, değilse `yok` yazdır.
+~~~ <7
+int v[5]{10, 20, 30, 40, 50};
+int index{};
+std::cin >> index;
+//? index'i denetle
+if (index >= 0 && index < 5) {
+    std::cout << v[index];
+} else {
+    std::cout << "yok";
+}
+//.
+~~~
+> yok
+i Dışarıdan gelen index'e güvenme: hem alt hem üst sınırı denetle.
+# 3.3
+= Sinema salonundaki koltukları düşün: satır var, sütun var. Bir koltuğu bulmak için iki sayı gerekir. **İki boyutlu array** de böyledir: `m[satır][sütun]`.
+= Aslında bu, "array'lerden oluşan bir array"dir. `int m[3][4]`, her biri 4 elemanlı 3 satır demektir.
+~ Excel tablosu gibi. Önce satır numarasını, sonra sütun numarasını söylersin. İkisi de 0'dan başlar.
+: int movieRatings | 3 satır, 4 sütun: toplam 12 sayı.
+: {5, 4, 3, 5} | 0. satır.
+: {4, 4, 5, 3} | 1. satır.
+: {3, 5, 4, 4} | 2. satır.
+: movieRatings[1][2] | 1. satırı bul (`{4, 4, 5, 3}`), içinden 2. sütunu al: 5.
+h Önce 2 numaralı satırı bul (yukarıdan üçüncü). Sonra o satırda 3 adım ilerle.
++ Bütün tabloyu gezmek için iki döngü gerekir: dıştaki satırları, içteki o satırın sütunlarını gezer. Burada her satırın toplamını buluyoruz.
+~~~run
+int m[2][3]{ {1, 2, 3}, {4, 5, 6} };
+for (int r{0}; r < 2; ++r) {
+    int sum{0};
+    for (int c{0}; c < 3; ++c) {
+        sum = sum + m[r][c];
+    }
+    std::cout << sum << ' ';
+}
+~~~
+> 6 15
+@soru `int m[4][6];` kaç eleman tutar?
+% 24
+! 4 satır × 6 sütun.
+@kod 1. satır 0. sütundaki değeri 9 yap.
+~~~
+int m[2][2]{ {1, 2}, {3, 4} };
+//? doğru elemana 9 ata
+m[1][0] = 9;
+//.
+std::cout << m[0][0] << m[0][1] << m[1][0] << m[1][1];
+~~~
+> 1294
+i İlk köşeli parantez satır, ikincisi sütun.
+@kod Tablodaki bütün sayıların toplamını bul.
+~~~
+int m[3][2]{ {1, 2}, {3, 4}, {5, 6} };
+int total{0};
+//? iki iç içe döngüyle topla
+for (int r{0}; r < 3; ++r) {
+    for (int c{0}; c < 2; ++c) {
+        total = total + m[r][c];
+    }
+}
+//.
+std::cout << total;
+~~~
+> 21
+i Dış döngü 3 satır, iç döngü 2 sütun döner.
+# 3.4
+= Artık birden çok değeri yan yana tutmanın üç yolu var. Seçimi tek bir soru belirler: "Kaç eleman olacağını önceden biliyor muyum ve bu sayı değişecek mi?"
+= Değişecekse `std::vector`. Hiç değişmeyecekse `std::array`. Built-in array ise en eski yoldur; kendi boyutunu bile söyleyemez, ama eski kodlarda karşına çıkar.
+~ Built-in array numarasız eski bir raf, `std::array` üzerinde kapasitesi yazan aynı raf, `std::vector` ise eşya geldikçe uzayan bir raftır.
+: int a[5] | Eski usul: 5 sıfır. Boyutunu bir yerde kendin hatırlamalısın.
+: std::array<int, 5> | Yine 5 eleman, ama `size()` gibi hazır işlevleri var.
+: std::vector<int> v | Boş başlar.
+: v.push_back | Sona bir eleman ekler; boyut 1 olur.
+: std::cout | `b` hep 5, `v` şu an 1.
+h "Önceden bilinmiyor" sözü hangi özelliği gerektiriyor?
++ Farkı bir sepet üzerinden görelim. Kaç ürün alınacağını bilmiyoruz, bu yüzden vector. Haftanın günleri ise hep 7'dir, bu yüzden array.
+~~~run
+std::array<int, 7> workHours{8, 8, 8, 8, 8, 0, 0};
+std::vector<std::string> basket;
+basket.push_back("elma");
+basket.push_back("ekmek");
+std::cout << workHours.size() << ' ' << basket.size();
+~~~
+> 7 2
+@soru Bir satranç tahtasının 64 karesi hiç değişmez. Hangisi uygundur: `vector` mü `array` mi?
+% array
+! Boyut derleme anında bellidir ve değişmez.
+@kod `std::array` kullanarak 3 zar sonucunu (6, 2, 5) tut ve kaç eleman olduğunu yazdır.
+~~~
+//? 3 elemanlı std::array tanımla
+std::array<int, 3> dice{6, 2, 5};
+//.
+std::cout << dice.size() << ' ' << dice[0];
+~~~
+r array\s*<
+> 3 6
+i Kalıp: `std::array<tip, boyut> ad{...};`
+@kod Kullanıcı 0 yazana kadar gelen sayıları sakla; sonra kaç sayı geldiğini yazdır.
+~~~ <4 8 15 0
+//? uygun container'ı seç, 0 gelene kadar ekle
+std::vector<int> numbers;
+int n{};
+std::cin >> n;
+while (n != 0) {
+    numbers.push_back(n);
+    std::cin >> n;
+}
+std::cout << numbers.size();
+//.
+~~~
+> 3
+i Kaç sayı geleceği belli değil: `std::vector`. `while (n != 0)` ile devam et.
+# 3.5
+= `std::vector` kendi boyunu bilen ve gerektiğinde uzayan bir listedir. `push_back` sona ekler, `size()` kaç eleman olduğunu söyler.
+= Elemana iki yoldan ulaşırsın. `v[i]` hızlıdır ama denetlemez, built-in array gibi. `v.at(i)` önce bakar: böyle bir eleman yoksa `std::out_of_range` hatası fırlatır. Öğrenirken `at()` dostundur.
+= Parantezin türü önemlidir: `{10}` "içinde 10 olsun", `(10)` "10 tane olsun" demektir.
+~ Tren gibi: arkaya vagon eklersin. Yer kalmayınca tren daha uzun bir raya taşınır. Eski yerin adresini tutan biri artık boş raya bakar.
+: a{10} | Tek vagon, içinde 10.
+: c(10) | On vagon, hepsi 0.
+: d(3, 7) | Üç vagon, hepsi 7.
+: a.push_back(80) | `a`'nın sonuna 80 eklenir; boyut 2 olur.
+: std::cout | `d.at(2)` üçüncü elemandır: 7.
+h Yuvarlak parantez "kaç tane" sorusuna, süslü parantez "içinde ne var" sorusuna cevap verir.
++ Öğrenci kayıt listesi yapalım: önce boş, sonra kayıtlar geliyor, en son bir isim düzeltiliyor.
+~~~run
+std::vector<std::string> names;
+names.push_back("Ayse");
+names.push_back("Can");
+names.at(1) = "Cansu";
+std::cout << names.size() << ": " << names.at(0) << ", " << names.at(1);
+~~~
+> 2: Ayse, Cansu
+@soru Bu kod ne yazdırır?
+~~~
+std::vector<int> v{3, 4};
+v.push_back(5);
+std::cout << v.size();
+~~~
+% 3
+! İki elemanla başladı, bir tane eklendi.
+@kod 1'den 5'e kadar sayıları vector'e ekle.
+~~~
+std::vector<int> v;
+//? döngüyle 1..5 ekle
+for (int i{1}; i <= 5; ++i) {
+    v.push_back(i);
+}
+//.
+std::cout << v.size() << ' ' << v.at(0) << ' ' << v.at(4);
+~~~
+> 5 1 5
+i Döngünün gövdesinde `v.push_back(i);`
+@kod Notlardan yalnızca 60 ve üstünü `passed` adlı yeni bir vector'e kopyala.
+~~~
+std::vector<int> grades{45, 72, 60, 38, 90};
+std::vector<int> passed;
+//? geçen notları passed'e ekle
+for (int g : grades) {
+    if (g >= 60) {
+        passed.push_back(g);
+    }
+}
+//.
+for (int p : passed) { std::cout << p << ' '; }
+~~~
+> 72 60 90
+i Her notu gez, koşul doğruysa ekle.
+# 3.6
+= Bir sınıfta üç öğrenci var, ama her biri farklı sayıda ödev vermiş. Satırları eşit uzunlukta bir tablo buraya uymaz. Bir **vector'ün içine vector** koyarsan her satır kendi boyunda olur.
+= `std::vector<std::vector<int>>` sağdan okunur: "int listelerinden oluşan liste". `ratings.at(1)` bir satırdır, yani kendisi de bir vector'dür. Bu yüzden ona `push_back` yapabilirsin.
+~ Klasör dolabı: dolapta klasörler (dış vector), her klasörde kâğıtlar (iç vector). Klasörlerin kalınlığı farklı olabilir.
+: std::vector<std::vector<int>> ratings | Dıştaki liste. Her elemanı bir int listesi.
+: {5, 4, 3, 5} | 0. satır, 4 eleman.
+: {4, 5} | 1. satır, yalnızca 2 eleman.
+: {3, 5, 4} | 2. satır, 3 eleman.
+: ratings.at(1).push_back(3) | 1. satırı seç, sonuna 3 ekle: `{4, 5, 3}`.
+: std::cout | 1. satırın boyutu 3, son elemanı 3.
+h Slayttaki örnekte satırlarda kaçar eleman var?
++ Satır sayısını dıştaki `size()`, bir satırın uzunluğunu içteki `size()` verir. Bu yüzden döngü her satırın kendi boyunu sorar.
+~~~run
+std::vector<std::vector<int>> homework{ {90, 80}, {70}, {60, 75, 85} };
+for (const auto& student : homework) {
+    std::cout << student.size() << ' ';
+}
+std::cout << "| ogrenci: " << homework.size();
+~~~
+> 2 1 3 | ogrenci: 3
+@soru Bu kod ne yazdırır?
+~~~
+std::vector<std::vector<int>> t{ {1}, {2, 3} };
+std::cout << t.at(1).at(0);
+~~~
+% 2
+! 1. satır `{2, 3}`, onun 0. elemanı 2.
+@kod Tabloya `{7, 8}` satırını ekle.
+~~~
+std::vector<std::vector<int>> t{ {1, 2} };
+//? yeni satır ekle
+t.push_back({7, 8});
+//.
+std::cout << t.size() << ' ' << t.at(1).at(1);
+~~~
+> 2 8
+i Dış vector'e bir satır eklersin: `t.push_back({ ... });`
+@kod Her satırın toplamını aralarına boşluk koyarak yazdır. Satırlar farklı uzunlukta.
+~~~
+std::vector<std::vector<int>> t{ {1, 2, 3}, {10}, {4, 4} };
+//? her satırı topla ve yazdır
+for (const auto& row : t) {
+    int sum{0};
+    for (int value : row) {
+        sum = sum + value;
+    }
+    std::cout << sum << ' ';
+}
+//.
+~~~
+> 6 10 8
+i Dış döngü satırları, iç döngü o satırın elemanlarını gezsin. `sum` her satırda sıfırdan başlamalı.

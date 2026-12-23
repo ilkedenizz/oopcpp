@@ -1,0 +1,1078 @@
+# 9.1
+= Geçen ünitede nesneyi kurup sonra `initData(...)` çağırıyorduk. Ya çağırmayı unutursan? Nesnenin içinde 2.2'deki gibi belirsiz değerler kalır. **Constructor** bu unutmayı imkânsız kılar: nesne doğarken kendiliğinden çalışır.
+= Nasıl tanınır? Adı class'la aynıdır ve başında dönüş tipi yoktur, `void` bile. Çünkü sen onu "çağırıp sonuç almazsın"; nesne kurarken derleyici çağırır.
+= İki noktadan sonraki bölüm (`: owner_{owner}, balance_{cents}`) üyelere ilk değerlerini verir. 9.3'te ayrıntısı var.
+~ Yeni telefonun ilk açılışı: dil, saat ve hesap sorulmadan ana ekrana geçemezsin. Böylece kurulmamış telefon kullanılamaz.
+: BankAccount(std::string owner, int cents) | Constructor: class'la aynı ad, dönüş tipi yok.
+: owner_{owner} | Üye `owner_`, gelen `owner` ile başlar. Ardından bakiye.
+: void show() const | Sıradan bir üye fonksiyon.
+: BankAccount savings{"Ada", 5000} | Nesne doğuyor; iki değer constructor'a gider.
+: savings.show() | Nesne ilk andan beri hazır: Ada 5000.
+h `int topla(...)` fonksiyonunda baştaki `int` neydi? Constructor'ın başında ne yazıyor?
++ Constructor'ın gerçekten kendiliğinden çalıştığını görmek için gövdesine bir yazdırma koyalım. Kimse onu adıyla çağırmıyor.
+~~~run
+class Door {
+public:
+    Door() { std::cout << "kapi kuruldu\n"; }
+};
+int main() {
+    std::cout << "once\n";
+    Door d;
+    std::cout << "sonra";
+}
+~~~
+> once
+> kapi kuruldu
+> sonra
+@soru `class Lamp` için argümansız bir constructor tanımının ilk satırı nasıl yazılır? (gövde olmadan)
+% Lamp()
+! Class adı ve parantez; dönüş tipi yok.
+@kod `Dog` class'ına adını ve yaşını alan bir constructor yaz.
+~~~
+class Dog {
+public:
+//? constructor
+    Dog(std::string name, int age) : name_{name}, age_{age} {}
+//.
+    void show() const { std::cout << name_ << ' ' << age_; }
+private:
+    std::string name_;
+    int age_;
+};
+int main() {
+    Dog d{"Karabas", 4};
+    d.show();
+}
+~~~
+> Karabas 4
+i `Dog(std::string name, int age) : name_{name}, ... {}`
+@kod `Rectangle` yaz: constructor eni ve boyu alsın, `area()` alanı versin.
+~~~
+//? Rectangle class'ı
+class Rectangle {
+public:
+    Rectangle(int w, int h) : width_{w}, height_{h} {}
+    int area() const { return width_ * height_; }
+private:
+    int width_;
+    int height_;
+};
+//.
+int main() {
+    Rectangle r{6, 7};
+    std::cout << r.area();
+}
+~~~
+> 42
+i İki private üye, onları başlatan constructor ve tek bir işlem.
+# 9.2
+= `Counter a;` yazdığında hiç argüman vermiyorsun. Bu durumda çalışan constructor'a **default constructor** denir. "Default" burada "hiçbir şey yapmaz" değil, "argümansız çağrılabilir" demektir.
+= Hiç constructor yazmazsan derleyici bir tane üretir. Ama sen başka bir constructor yazdığın anda üretmeyi bırakır. O zaman `Counter a;` derlenmez. `Counter() = default;` satırı "sıradan olanı yine de üret" demektir.
+= Üyenin yanındaki `{0}` ise yedek değerdir: constructor o üyeye bir şey söylemezse kullanılır.
+~ Kahveciye "bir kahve" dersen standart boy gelir (default). "Büyük boy" dersen (argüman) senin dediğin olur.
+: int value_{0} | Kimse değer vermezse 0.
+: Counter() = default | Argümansız kurulum: yedeği kullanır.
+: Counter(int start) | Değer verildi: yedek yok sayılır.
+: Counter a; | Default constructor.
+: Counter b{10} | int alan constructor.
+: std::cout | 0 10.
+h Constructor bu üyeye değer vermiyor. O zaman hangi değer devreye girer?
++ Başka constructor yazınca derleyicinin üretmeyi bıraktığını, `= default` ile geri geldiğini görelim. Vector de eleman kurmak için default constructor ister.
+~~~run
+class Item {
+public:
+    Item() = default;              // bunu silersen vector satırı derlenmez
+    Item(int p) : price{p} {}
+    int price{5};
+};
+int main() {
+    std::vector<Item> shelf(3);    // üç kez default constructor
+    shelf[1] = Item{40};
+    for (const auto& i : shelf) { std::cout << i.price << ' '; }
+}
+~~~
+> 5 40 5
+@soru Bu kod ne yazdırır?
+~~~
+class A {
+public:
+    A() = default;
+    A(int x) : v{x} {}
+    int v{7};
+};
+int main() { A a; A b{2}; std::cout << a.v + b.v; }
+~~~
+% 9
+! a yedeği (7), b verilen değeri (2) alır.
+@duzelt `Player p;` derlenmiyor, çünkü başka constructor yazılınca default olan üretilmedi. Geri getir.
+~~~
+class Player {
+public:
+//? default constructor ekle
+    Player() = default;
+//.
+    Player(int lives) : lives_{lives} {}
+    int lives() const { return lives_; }
+private:
+    int lives_{3};
+};
+int main() {
+    Player p;
+    Player q{9};
+    std::cout << p.lives() << ' ' << q.lives();
+}
+~~~
+> 3 9
+i Tek satır yeter: `Player() = ...;`
+@kod `Timer` yaz: hiçbir şey verilmezse 60 saniye, sayı verilirse o kadar. `seconds()` okusun.
+~~~
+//? Timer class'ı
+class Timer {
+public:
+    Timer() = default;
+    Timer(int s) : seconds_{s} {}
+    int seconds() const { return seconds_; }
+private:
+    int seconds_{60};
+};
+//.
+int main() {
+    Timer a;
+    Timer b{15};
+    std::cout << a.seconds() << ' ' << b.seconds();
+}
+~~~
+> 60 15
+i Yedek değer: `int seconds_{60};`
+# 9.3
+= 2.1'deki ayrımı hatırla: *başlatmak* ile *atamak* farklıdır. Constructor'da da ikisi vardır. İki noktadan sonraki **initializer list** başlatır; süslü parantezin içindeki `=` ise atar.
+= Zamanlama önemlidir. Gövdenin `{` işaretine gelindiğinde bütün üyeler **çoktan doğmuştur**. Gövdede yazdığın her şey ikinci işlemdir.
+= Çoğu üyede bu yalnızca verimlilik farkıdır. Ama iki üye türünde ikinci şans yoktur: `const` üyeye atama yapılamaz (2.8) ve reference sonradan bağlanamaz (7.5). Onların değeri listede verilmek zorundadır.
+~ Bebeğe doğum belgesinde ad yazmak (initializer list) ile yıllar sonra mahkemede ad değiştirmek (atama) aynı sonucu verebilir. Doğum tarihi ise sonradan yazılamaz; baştan doğru olmalıdır.
+: ConstRef(int ii) : i(ii), ci(ii), ri(i) {} | Gövde boş; bütün iş listede. `ri(i)`: reference, i üyesine bağlandı.
+: int i; | Sıradan üye.
+: const int ci | Değeri baştan verilmeli.
+: int& ri | Bir şeye baştan bağlanmalı.
+: ConstRef r(7) | Üç üye de 7'yi görür.
+: r.show() | 7 7 7.
+h Gövde başladığında `ci` doğmuş mudur? Doğmuş bir const'a `=` yazılabilir mi?
+h "Doğmak" ile "sonradan değiştirmek" arasındaki sıra nedir?
++ Sıranın kanıtı: üyelerin constructor'ı bir şey yazdırsın. Gövdenin yazısı hep en son gelir, yani üyeler ondan önce kurulmuştur.
+~~~run
+class Part {
+public:
+    Part(int n) { std::cout << "parca" << n << ' '; }
+};
+class Machine {
+public:
+    Machine() : a{1}, b{2} { std::cout << "govde"; }
+private:
+    Part a;
+    Part b;
+};
+int main() { Machine m; }
+~~~
+> parca1 parca2 govde
+@soru `const int size_;` üyesine ilk değer nerede verilir? (İngilizce iki kelime)
+% initializer list
+! Gövdede atama yapılamaz.
+@duzelt `id_` const olduğu için gövdedeki atama derlenmiyor. Düzelt.
+~~~
+class Student {
+public:
+//? değerleri doğru yerde ver
+//-     Student(int id, int grade) {
+//-         id_ = id;
+//-         grade_ = grade;
+//-     }
+    Student(int id, int grade) : id_{id}, grade_{grade} {}
+//.
+    void show() const { std::cout << id_ << ' ' << grade_; }
+private:
+    const int id_;
+    int grade_;
+};
+int main() {
+    Student s{101, 90};
+    s.show();
+}
+~~~
+> 101 90
+i `: id_{id}, grade_{grade} {}`
+@kod `Logger`, dışarıdaki sayacı reference olarak tutsun ve `log()` her çağrıldığında onu artırsın.
+~~~
+class Logger {
+public:
+//? constructor: reference üyeyi bağla
+    Logger(int& counter) : counter_{counter} {}
+//.
+    void log() { ++counter_; }
+private:
+    int& counter_;
+};
+int main() {
+    int total{0};
+    Logger a{total};
+    Logger b{total};
+    a.log();
+    b.log();
+    b.log();
+    std::cout << total;
+}
+~~~
+r int\s*&
+> 3
+i Parametre de `int&` olmalı; yoksa ölen bir kopyaya bağlanırsın.
+# 9.4
+= Bir nesneyi kurmanın birden çok makul yolu olabilir: renk vermeden siyah, üç sayıyla istediğin renk. Birden çok constructor yazarsın; derleyici argümanlara bakıp seçer (6.5'teki overloading).
+= Hepsinde aynı kodu tekrarlarsan biri değişince ötekini unutursun. Onun yerine küçük constructor işi büyük olana verir: `Color() : Color{0, 0, 0} {}`. Buna **delegating constructor** denir. İkinci bir nesne oluşmaz; aynı nesneyi öteki constructor kurar.
+~ Çağrı merkezinde ilk görevli isteğini alır ve "eksik bilgileri standart doldurup" asıl uzmana aktarır. İşi tek uzman yapar.
+: Color() : Color{0, 0, 0} {} | Argümansız gelirse işi üç sayılı olana verir.
+: Color(int r, int g, int b) | Asıl kurucu.
+: red_{r} | Üyeler burada başlar.
+: void show() const | Yazdırma.
+: int red_, green_, blue_ | Üç üye.
+: Color black | Devreden constructor: 0,0,0.
+: Color sun{255, 200, 0} | Doğrudan asıl constructor.
+h İki noktadan sonra üye adı değil, class'ın kendi adı yazıyor. Kime seslenilmiş?
++ Hangi constructor'ın ne sırayla çalıştığını yazdıralım. Önce devralan biter, sonra devredenin gövdesi çalışır.
+~~~run
+class Box {
+public:
+    Box() : Box{1} { std::cout << "varsayilan bitti "; }
+    Box(int n) : size{n} { std::cout << "kuran(" << size << ") "; }
+private:
+    int size;
+};
+int main() {
+    Box a;
+    Box b{8};
+}
+~~~
+> kuran(1) varsayilan bitti kuran(8)
+@soru İşi başka constructor'a veren constructor'a ne denir? (İngilizce iki kelime)
+% delegating constructor
+! Aynı kurulum kodunu tekrar yazmayı önler.
+@kod `Time` için `Time(int h, int m)` hazır. Yalnızca saat alan ve dakikayı 0 sayan constructor'ı devrederek yaz.
+~~~
+class Time {
+public:
+    Time(int h, int m) : hour_{h}, minute_{m} {}
+//? Time(int h)
+    Time(int h) : Time{h, 0} {}
+//.
+    void show() const { std::cout << hour_ << ':' << minute_ << ' '; }
+private:
+    int hour_;
+    int minute_;
+};
+int main() {
+    Time a{9, 30};
+    Time b{14};
+    a.show();
+    b.show();
+}
+~~~
+r :\s*Time\s*[{(]
+> 9:30 14:0
+i `Time(int h) : Time{h, 0} {}`
+@kod `Square` için: argümansız kenar 1; `Square(int)` kenar verir ve eksiyse 0 yapar. Denetim tek yerde olsun.
+~~~
+//? Square class'ı
+class Square {
+public:
+    Square() : Square{1} {}
+    Square(int side) : side_{side < 0 ? 0 : side} {}
+    int area() const { return side_ * side_; }
+private:
+    int side_;
+};
+//.
+int main() {
+    std::cout << Square{}.area() << ' ' << Square{5}.area() << ' ' << Square{-3}.area();
+}
+~~~
+> 1 25 0
+i Argümansız olan, işi `Square{1}` diye ötekine versin.
+# 9.5
+= Constructor kapıdaki ilk nöbetçidir (8.12). Bittiği anda nesne kullanıma hazır ve kurallara uygun olmalıdır. Kötü değer gelirse iki seçeneği vardır: **reddet** (exception fırlat) ya da **düzelt** (makul bir değere çek).
+= Hangisi? Hata olduğunu bilmek önemliyse reddet. Makul bir sınır varsa düzelt. Sessizce düzeltmek hatayı saklayabilir, bunu bilerek seç.
+~ Fırının ayarı 250 derecede biter. Düğmeyi zorlasan da 250'de kalır (düzeltme). Uçağa süresi geçmiş pasaportla ise hiç binemezsin (ret).
+: Account(int cents) | Eksi gelirse 0, değilse olduğu gibi (5.3'teki `?:`).
+: int balance() const | Okuma.
+: Account a{-50} | Hatalı istek.
+: std::cout | 0: nesne geçerli bir durumda doğdu.
+h Seçeneklerden hangisi nesneyi yarım bırakıyor?
++ Düzeltmeyi iki taraflı yapalım: yüzde değeri 0 ile 100 arasına sıkışsın. Nesne hangi sayıyla kurulursa kurulsun geçerli kalır.
+~~~run
+class Percent {
+public:
+    Percent(int p) : value_{p < 0 ? 0 : (p > 100 ? 100 : p)} {}
+    int value() const { return value_; }
+private:
+    int value_;
+};
+int main() {
+    std::cout << Percent{-8}.value() << ' ' << Percent{55}.value() << ' ' << Percent{900}.value();
+}
+~~~
+> 0 55 100
+@soru Yukarıdaki `Account` class'ı ile `Account a{75};` kurulursa `a.balance()` kaç olur?
+% 75
+! Değer geçerli olduğu için olduğu gibi alınır.
+@duzelt Bu constructor `score_` üyesini başlatmayı unutmuş; değeri belirsiz. 0'dan başlat.
+~~~
+class Player {
+public:
+//? eksik üyeyi başlat
+//-     Player(std::string name) : name_{name} {}
+    Player(std::string name) : name_{name}, score_{0} {}
+//.
+    void show() const { std::cout << name_ << ' ' << score_; }
+private:
+    std::string name_;
+    int score_;
+};
+int main() {
+    Player p{"Can"};
+    p.show();
+}
+~~~
+r score_\s*[({]\s*0?\s*[)}]|score_\s*=\s*0
+> Can 0
+i Başlatılmayan `int` üyenin değeri belirsizdir; şans eseri 0 görünebilir.
+@kod `Fraction` yaz: pay ve payda alsın; payda 0 gelirse 1 yap. `value()` ondalıklı sonucu versin.
+~~~
+//? Fraction class'ı
+class Fraction {
+public:
+    Fraction(int top, int bottom) : top_{top}, bottom_{bottom == 0 ? 1 : bottom} {}
+    double value() const { return static_cast<double>(top_) / bottom_; }
+private:
+    int top_;
+    int bottom_;
+};
+//.
+int main() {
+    std::cout << Fraction{3, 4}.value() << ' ' << Fraction{5, 0}.value();
+}
+~~~
+> 0.75 5
+i Invariant: payda hiçbir zaman 0 değildir. Bölmeden önce `static_cast<double>` (4.3).
+# 9.6
+= Doğumun karşılığı ölümdür. Nesnenin ömrü bittiğinde **destructor** kendiliğinden çalışır. Son temizlik yeridir: ödünç alınan bellek, açık dosya burada geri verilir.
+= Adı class adının önüne `~` konarak yazılır. Parametre alamaz, çünkü onu sen çağırmazsın; bu yüzden de yalnızca bir tane olabilir.
+= Şimdi 7.13'teki RAII cümlesi yerine oturuyor: `new` constructor'da, `delete` destructor'da ise silmeyi unutmak mümkün değildir.
+~ Otelden çıkarken kartı bırakırsın ve oda temizlenir. Kimse ayrıca hatırlatmaz; çıkış işleminin parçasıdır.
+: Trace()  { | Doğarken yazdırır.
+: ~Trace() { | Ölürken yazdırır.
+: Trace item | created. Nesne doğdu.
+: std::cout << "using\n" | Kullanım.
+: } | Fonksiyonun sonu: item ölür, destroyed yazılır.
+: demo() | Üç satırın üçü de bu çağrıda oluşur.
+h Parametresi olmayan bir fonksiyonun iki farklı hâli yazılabilir mi?
++ Kaynak yönetimini gerçekten yapalım. `new` ve `delete` tek bir class'ın içinde; `main` belleği hiç düşünmüyor.
+~~~run
+class IntBox {
+public:
+    IntBox(int v) : p_{new int{v}} { std::cout << "aldim "; }
+    ~IntBox() { delete p_; std::cout << "biraktim"; }
+    int get() const { return *p_; }
+private:
+    int* p_;
+};
+int main() {
+    IntBox box{42};
+    std::cout << box.get() << ' ';
+}
+~~~
+> aldim 42 biraktim
+@soru `class File` için destructor'ın adı nedir? (parantezlerle)
+% ~File()
+! Class adının önünde `~`.
+@kod `Room` doğarken `isik acik `, ölürken `isik kapali` yazdırsın.
+~~~
+//? Room class'ı
+class Room {
+public:
+    Room() { std::cout << "isik acik "; }
+    ~Room() { std::cout << "isik kapali"; }
+};
+//.
+int main() {
+    Room r;
+    std::cout << "ders ";
+}
+~~~
+> isik acik ders isik kapali
+i Biri `Room()`, öteki `~Room()`.
+@duzelt `Buffer` aldığı belleği hiç bırakmıyor (leak). Destructor ekle; belleği silsin ve `temiz` yazdırsın.
+~~~
+class Buffer {
+public:
+    Buffer(int n) : data_{new int[n]{}} {}
+//? destructor
+    ~Buffer() {
+        delete[] data_;
+        std::cout << "temiz";
+    }
+//.
+    void set(int i, int v) { data_[i] = v; }
+    int get(int i) const { return data_[i]; }
+private:
+    int* data_;
+};
+int main() {
+    Buffer b{3};
+    b.set(1, 5);
+    std::cout << b.get(1) << ' ';
+}
+~~~
+r delete\s*\[\s*\]\s*data_
+> 5 temiz
+i `new[]` ile alınan `delete[]` ile bırakılır.
+# 9.7
+= Destructor'ı kodda çağıran bir satır göremezsin. Onu görmenin yolu `}` işaretlerini okumaktır: her kapanan parantezde o blokta doğan nesneler ölür.
+= Birden çok nesne varsa sıra şudur: **son doğan ilk ölür**. Neden? Sonra doğan, önce doğanı kullanıyor olabilir. Temeli çatıdan önce sökemezsin.
+= Bir nesnenin kendi içinde de aynı kural vardır. Kurulurken önce üyeler, sonra gövde. Yıkılırken tersi: önce destructor gövdesi, sonra üyeler.
+~ Üst üste konan tabaklar: en son koyduğunu ilk alırsın.
+: Line() : length(0.0) {} | Uzunluksuz kurulum.
+: Line(double len) : length(len) {} | Uzunlukla kurulum.
+: void setLength | Sonradan değiştirir.
+: ~Line() | Ölürken o anki uzunluğunu söyler.
+: Line line1, line2(10.0) | Önce line1, sonra line2 doğar.
+: line1.setLength(6.0) | line1 artık 6. Ardından `}`: önce line2 (10), sonra line1 (6) ölür.
+h Her `}` için dur ve sor: burada doğup ölmesi gereken kim? Sonda birden çok kişi varsa en son doğan kimdi?
+h Nesne kurulurken en son ne tamamlanmıştı? Yıkım onun tersidir.
++ Üç nesne ve bir iç blokla sırayı izleyelim. Kâğıda bir yığın çiz: doğanı üste koy, `}` gelince üstten al.
+~~~run
+class Plate {
+public:
+    Plate(int n) : n_{n} { std::cout << '+' << n_ << ' '; }
+    ~Plate() { std::cout << '-' << n_ << ' '; }
+private:
+    int n_;
+};
+int main() {
+    Plate a{1};
+    {
+        Plate b{2};
+        Plate c{3};
+    }
+    std::cout << "ara ";
+    Plate d{4};
+}
+~~~
+> +1 +2 +3 -3 -2 ara +4 -4 -1
+@soru Bu kod ne yazdırır?
+~~~
+class T {
+public:
+    T(int n) : n_{n} {}
+    ~T() { std::cout << n_; }
+private:
+    int n_;
+};
+int main() { T a{1}; T b{2}; T c{3}; }
+~~~
+% 321
+! Doğuş 1, 2, 3; ölüm ters sırada.
+@kod Nesneleri öyle yerleştir ki çıktı tam olarak `-B -A` olsun. İki nesneyi de aynı blokta kur.
+~~~
+class T {
+public:
+    T(char c) : c_{c} {}
+    ~T() { std::cout << '-' << c_ << ' '; }
+private:
+    char c_;
+};
+int main() {
+//? A ve B'yi doğru sırada kur
+    T a{'A'};
+    T b{'B'};
+//.
+}
+~~~
+> -B -A
+i Önce ölmesini istediğin en son doğmalı.
+@duzelt `lock` işlem biter bitmez, `rapor` yazılmadan önce ölmeli. Beklenen: `kilit is ac rapor`.
+~~~
+class Lock {
+public:
+    Lock() { std::cout << "kilit "; }
+    ~Lock() { std::cout << "ac "; }
+};
+int main() {
+//? ömrünü kısalt
+//-     Lock lock;
+//-     std::cout << "is ";
+    {
+        Lock lock;
+        std::cout << "is ";
+    }
+//.
+    std::cout << "rapor ";
+}
+~~~
+> kilit is ac rapor
+i Ömür blokla belirlenir. Kendin bir blok açabilirsin.
+# 9.8
+= `c1.increment()` ve `c2.increment()` aynı kodu çalıştırır. Kod hangi nesnede olduğunu nereden bilir? Derleyici gizlice nesnenin adresini de yollar. O adresin adı **`this`**'tir.
+= `this` bir pointer olduğuna göre bildiğin her şey geçerlidir: `this->value_` "bu nesnenin value_'su", `*this` "bu nesnenin kendisi" demektir.
+= İki yerde işe yarar. Parametre ile üyenin adı aynıysa: `this->name = name;`. Fonksiyon nesnenin kendisini geri verecekse: `return *this;`. İkincisi sayesinde çağrıları zincirleyebilirsin.
+~ "Ben" kelimesi gibi: herkes söyler, ama söyleyene göre farklı kişiyi gösterir. `this` de konuşan nesneyi gösterir.
+: Counter& increment() | Dönüş tipi reference: kopya değil, nesnenin kendisi.
+: ++value_ | Aslında `++this->value_`.
+: return *this | Adresteki nesneyi geri verir.
+: int value() const | Okuma.
+: Counter count | Sayaç 0.
+: count.increment().increment() | Birincisi count'u geri verir, ikincisi yine count'ta çalışır.
+: std::cout | 2.
+h Dönüş tipinde `&` yok. Geri verilen şey count'un kendisi mi, kopyası mı? İkinci artış kime uygulandı?
+h `p` ile `*p` arasındaki farkı 7.1'den hatırla.
++ Aynı adlı parametre durumunu ve adres eşitliğini birlikte görelim.
+~~~run
+class Tag {
+public:
+    void setText(std::string text) { this->text = text; }     // üye = parametre
+    bool isMe(const Tag* other) const { return this == other; }
+    std::string text;
+};
+int main() {
+    Tag a, b;
+    a.setText("merhaba");
+    std::cout << a.text << ' ' << a.isMe(&a) << a.isMe(&b);
+}
+~~~
+> merhaba 10
+@soru `this->size` ifadesi yıldız ve noktayla nasıl yazılır?
+% (*this).size
+! 7.4'teki ok açılımının aynısı.
+@duzelt Constructor'da `width = width;` parametreyi kendine atıyor, üye boş kalıyor. `this` ile düzelt.
+~~~
+class Box {
+public:
+    Box(int width) {
+//? üyeyi seç
+//-         width = width;
+        this->width = width;
+//.
+    }
+    int get() const { return width; }
+private:
+    int width{0};
+};
+int main() {
+    Box b{12};
+    std::cout << b.get();
+}
+~~~
+r this\s*->
+> 12
+i Yerel ad üyeyi gizliyor (8.5). `this->width` üyeyi seçer.
+@kod Zincirlenebilen bir `Text` yaz: `add(word)` metne ekler ve nesnenin kendisini döndürür.
+~~~
+class Text {
+public:
+//? add fonksiyonu
+    Text& add(std::string word) {
+        all_ += word;
+        return *this;
+    }
+//.
+    void show() const { std::cout << all_; }
+private:
+    std::string all_;
+};
+int main() {
+    Text t;
+    t.add("C++").add(" ").add("OOP");
+    t.show();
+}
+~~~
+r Text\s*&
+r return\s*\*this
+> C++ OOP
+i Dönüş tipi `Text&`, son satır `return *this;`
+# 9.9
+= Bir fonksiyonun parantezinden sonra gelen `const`, "bu fonksiyon nesneyi değiştirmez" sözüdür. 6.6'da parametre için verdiğin sözün, nesnenin kendisi için olanı.
+= Neden yazmalısın? Bir nesneyi `const` reference ile alan herkes yalnızca söz vermiş fonksiyonları çağırabilir. `balance()`'a `const` yazmazsan, yalnızca okuyan kod bile onu çağıramaz.
+= Karar kuralı basit: okuyan fonksiyona yaz, değiştirene yazma. Derleyici sözü denetler; const fonksiyonda üyeyi değiştirmek derlenmez.
+~ Kütüphanedeki "yalnızca okuma salonu" kitapları: bakabilirsin, not düşemezsin. const nesne de yalnızca okuyan işlemlere izin verir.
+: int balance() const | Söz verdi: yalnızca okur.
+: void deposit(int amount) | Söz yok: değiştirir.
+: BankAccount account | Sıradan nesne.
+: const BankAccount& view{account} | Aynı nesneye salt okunur bir ad.
+: // view.deposit(100) | view üzerinden değiştirmek yasak.
+: account.deposit(100) | Asıl ad üzerinden serbest.
+: std::cout << view.balance() | view değişikliği görür: 100.
+h Nesne const. Hangi fonksiyon "değiştirmem" sözü vermiş?
++ En çok karşılaşacağın yer burasıdır: const reference parametre alan bir fonksiyon. İçinde yalnızca const üyeler çağrılabilir.
+~~~run
+class Song {
+public:
+    Song(int s) : seconds_{s} {}
+    int seconds() const { return seconds_; }     // const olmasa print derlenmez
+    void cut(int s) { seconds_ -= s; }
+private:
+    int seconds_;
+};
+void print(const Song& s) {
+    std::cout << s.seconds();
+    // s.cut(5);        // derlenmez
+}
+int main() {
+    Song x{200};
+    x.cut(20);
+    print(x);
+}
+~~~
+> 180
+@soru `getName` ve `setName` fonksiyonlarından hangisine sondaki `const` yazılmalı?
+% getName
+! Okur, değiştirmez.
+@duzelt `show` derlenmiyor, çünkü `area()` söz vermemiş. Tek kelime ekle.
+~~~
+class Square {
+public:
+    Square(int s) : side_{s} {}
+//? söz ver
+//-     int area() { return side_ * side_; }
+    int area() const { return side_ * side_; }
+//.
+private:
+    int side_;
+};
+void show(const Square& s) { std::cout << s.area(); }
+int main() {
+    show(Square{9});
+}
+~~~
+> 81
+i `const`, parantezden sonra ve gövdeden önce yazılır.
+@kod `Playlist` yaz: `add(name)` şarkı ekler, `count()` ve `first()` yalnızca okur. const'ları doğru yerlere koy; `report` değiştirilmeden derlensin.
+~~~
+//? Playlist class'ı
+class Playlist {
+public:
+    void add(std::string name) { songs_.push_back(name); }
+    std::size_t count() const { return songs_.size(); }
+    std::string first() const { return songs_.at(0); }
+private:
+    std::vector<std::string> songs_;
+};
+//.
+void report(const Playlist& p) {
+    std::cout << p.count() << ' ' << p.first();
+}
+int main() {
+    Playlist p;
+    p.add("Uno");
+    p.add("Due");
+    report(p);
+}
+~~~
+> 2 Uno
+i `report` hangi iki fonksiyonu çağırıyor? Onların ikisi de const olmalı.
+# 9.10
+= Bazı bilgiler tek bir nesneye değil, bütün aileye aittir: "Şimdiye kadar kaç bilet kesildi?" Bunu her bilette ayrı tutamazsın. 8.7'de gördüğün **static data member** burada devreye girer: class başına bir kutu.
+= **Static member function** da class'a aittir. Çağırmak için nesne gerekmez: `Ticket::createdCount()`. Nesne olmadığına göre `this` de yoktur, bu yüzden "id_ kaç?" diye soramaz; hangi biletin id'si?
+~ Sınıftaki her öğrencinin kendi defteri vardır (sıradan üye), duvarda ise tek bir yoklama listesi asılıdır (static). "Bugün kaç kişiyiz?" sorusu için bir öğrenci seçmen gerekmez.
+: Ticket() : id_{++nextId_} {} | Ortak sayacı artır, yeni değeri kendi id'n yap.
+: int id() const | Belirli bir biletin bilgisi.
+: static int createdCount() | Class'ın bilgisi: yalnızca static üyeye bakar.
+: int id_; | Her bilette ayrı.
+: inline static int nextId_{0} | Bütün biletler için tek.
+: Ticket a, b, c | Sayaç 1, 2, 3 olur.
+: std::cout | b'nin id'si 2, toplam 3.
+h Fonksiyonu nesnesiz çağırdığını düşün: `Ticket::createdCount()`. Hangi biletin `id_`'sini okuyacaktı?
++ Şu an yaşayan nesne sayısını tutalım: doğunca artır, ölünce azalt. Constructor, destructor ve static birlikte çalışıyor.
+~~~run
+class Player {
+public:
+    Player() { ++alive_; }
+    ~Player() { --alive_; }
+    static int alive() { return alive_; }
+private:
+    inline static int alive_{0};
+};
+int main() {
+    Player a;
+    {
+        Player b, c;
+        std::cout << Player::alive() << ' ';
+    }
+    std::cout << Player::alive();
+}
+~~~
+> 3 1
+@soru 5 `Ticket` nesnesi varken bellekte kaç tane `nextId_` vardır?
+% 1
+! Static üye class'ta tektir.
+@kod `Order` nesneleri 100'den başlayan numara alsın: ilk sipariş 100, ikinci 101. Ortak sayaç kullan.
+~~~
+class Order {
+public:
+//? constructor
+    Order() : number_{next_++} {}
+//.
+    int number() const { return number_; }
+private:
+    int number_;
+//? ortak sayaç
+    inline static int next_{100};
+//.
+};
+int main() {
+    Order a, b, c;
+    std::cout << a.number() << ' ' << c.number();
+}
+~~~
+r static
+> 100 102
+i `inline static int next_{100};` ve kullanıp artırmak için `next_++` (4.2).
+@duzelt Static fonksiyon sıradan üyeyi okumaya çalıştığı için derlenmiyor. `limit_` bütün hesaplarda aynıdır; ona göre düzelt.
+~~~
+class Account {
+public:
+    static int limit() { return limit_; }
+private:
+//? paylaşılan üye yap
+//-     int limit_{5000};
+    inline static int limit_{5000};
+//.
+};
+int main() {
+    std::cout << Account::limit();
+}
+~~~
+> 5000
+i Ortak bilgi class'a ait olmalı: `inline static`.
+# 9.11
+= `int b = a;` yazınca b bağımsız bir kopyadır; a değişse b etkilenmez. Kendi class'larının da böyle davranmasına **value semantics** denir. vector ve string böyledir.
+= `=` işareti iki farklı durumda görülür. Soldaki nesne o satırda **doğuyorsa** copy constructor çalışır: "şunun aynısı olarak doğ." Soldaki **zaten varsa** copy assignment çalışır: "elindekini bırak, şunun aynısı ol."
+= Bu yüzden işarete değil, sola bak: başında tip adı var mı? Varsa doğum, yoksa atama.
+~ Boş deftere başkasının notlarını geçirmek copy construction. Dolu defterini silip üstüne geçirmek copy assignment: önce eskisinden kurtulman gerekir.
+: std::vector<int> original{1, 2} | Kaynak.
+: std::vector<int> copy = original | Başında tip var: copy doğuyor. Copy construction.
+: copy.push_back(3) | Yalnızca kopya büyür.
+: std::vector<int> other{9} | Var olan bir nesne.
+: other = original | Tip yok: atama. 9 gitti.
+: std::cout | 2 3 2: her biri bağımsız.
+h Satırın başında bir tip adı var mı?
+h Soldaki nesne bu satırdan önce de var mıydı?
++ Class'ın içine yazdırma koyup hangisinin çalıştığını duyalım. (Bu iki fonksiyonun yazımını 9.12'de öğreneceksin; şimdi yalnızca sonuçlara bak.)
+~~~run
+class Note {
+public:
+    Note() = default;
+    Note(const Note&) { std::cout << "kurucu "; }
+    Note& operator=(const Note&) { std::cout << "atama "; return *this; }
+};
+int main() {
+    Note a;
+    Note b = a;     // b doğuyor
+    Note c{a};      // c doğuyor
+    b = c;          // b zaten var
+}
+~~~
+> kurucu kurucu atama
+@soru `Playlist second{first};` satırında hangisi çalışır: copy constructor mı, copy assignment mı?
+% copy constructor
+! `second` bu satırda doğuyor.
+@kod `a`'nın kopyası olarak doğan `b`'yi kur, sonra `b`'nin sonuna 9 ekle. `a` değişmesin.
+~~~
+std::vector<int> a{1, 2, 3};
+//? kopyala ve değiştir
+std::vector<int> b{a};
+b.push_back(9);
+//.
+std::cout << a.size() << ' ' << b.size();
+~~~
+> 3 4
+i `std::vector<int> b{a};` ya da `= a`.
+@kod `Score` nesnelerinde: `backup`'ı `s`'nin kopyası olarak kur, `s`'yi değiştir, sonra atamayla geri yükle.
+~~~
+class Score {
+public:
+    int value{0};
+};
+int main() {
+    Score s;
+    s.value = 50;
+//? 1) backup kopyası kur
+    Score backup{s};
+//.
+    s.value = 0;
+    std::cout << s.value << ' ';
+//? 2) atama ile geri yükle
+    s = backup;
+//.
+    std::cout << s.value;
+}
+~~~
+> 0 50
+i Birinci adımda nesne doğar, ikincisinde var olan nesne değişir.
+# 9.12
+= Kopyalama yazmazsan derleyici senin yerine yazar: her üyeyi tek tek kopyalar. `int`, `string`, `vector` için bu doğrudur. Ama üye bir **pointer** ise kopyalanan yalnızca adrestir. İki nesne aynı evi gösterir (7.2).
+= Sonuç iki aşamada bozulur. Biri evdekini değiştirirse öteki de değişmiş görünür. İkisi ölürken destructor'lar aynı belleği **iki kez** siler: double delete (7.11). Buna yüzeysel kopya denir.
+= Çözüm **derin kopya**dır: adresi değil, adresteki şeyi kopyala. Yeni bir ev yap (`new`), içeriği taşı.
+= Atamada iki ek iş var. Hedefin eski evi vardı, onu silmelisin. Bir de `a = a` durumunda kendi evini silip sonra oradan okumaya kalkmamalısın.
+~ Yüzeysel kopya: arkadaşına evinin anahtarının kopyasını vermek; o duvarı boyarsa seninki de boyanır, evi satarsa sokakta kalırsın. Derin kopya: ona aynı planla yeni bir ev yapmak.
+: std::string* ptr | Tehlikeli üye: çıplak pointer.
+: ptr = new std::string(s) | Her nesne kendi belleğini alır.
+: MyClass(const MyClass& x) | Copy constructor: yeni bellek al, içeriği (`*x.ptr`) kopyala.
+: operator=(const MyClass& x) | Copy assignment: hedef zaten var.
+: if (this != &x) | Kendime mi atanıyorum? Adresler karşılaştırılır.
+: std::string* newptr | Önce yenisini hazırla.
+: delete ptr | Sonra eskisini bırak.
+: ptr = newptr | Yeni adrese geç.
+: return *this | Zincirleme için nesnenin kendisi.
+: ~MyClass() | Herkes yalnızca kendi belleğini siler.
+: MyClass bar{foo} | Derin kopya: ayrı bellek.
+: bar.set("B") | foo etkilenmez.
+: std::cout | A B.
+h `ptr` üyesinde metnin kendisi mi yazıyor, adresi mi? Üye kopyalanınca kopyalanan ne olur?
+h `&x` ile `this` aynıysa `a = a` yazılmıştır. O durumda önce silseydin geriye ne kalırdı?
++ Yüzeysel kopyanın belirtisini güvenli bir örnekle görelim. Burada bellek paylaşıldığı için bir taraf değişince öteki de değişiyor. (İki kez silme olmasın diye bu örnekte destructor yok, bellek `main`'de.)
+~~~run
+class Shallow {
+public:
+    int* p;
+};
+int main() {
+    int data{1};
+    Shallow a{&data};
+    Shallow b{a};              // yalnızca adres kopyalandı
+    *b.p = 99;
+    std::cout << *a.p << ' ' << (a.p == b.p) << ' ';
+
+    int copyOfData{*a.p};      // derin: içerik kopyalandı
+    Shallow c{&copyOfData};
+    *c.p = 5;
+    std::cout << *a.p;
+}
+~~~
+> 99 1 99
+@soru Yalnızca adresi kopyalayan kopyaya karşılık, içeriği yeni belleğe kopyalayana ne denir? (iki kelime)
+% derin kopya
+! Slaytlardaki adı deep copy'dir.
+@kod `IntBox` için derin kopya yapan copy constructor'ı yaz.
+~~~
+class IntBox {
+public:
+    IntBox(int v) : p_{new int{v}} {}
+//? copy constructor
+    IntBox(const IntBox& other) : p_{new int{*other.p_}} {}
+//.
+    ~IntBox() { delete p_; }
+    void set(int v) { *p_ = v; }
+    int get() const { return *p_; }
+private:
+    int* p_;
+};
+int main() {
+    IntBox a{1};
+    IntBox b{a};
+    b.set(2);
+    std::cout << a.get() << ' ' << b.get();
+}
+~~~
+r IntBox\s*\(\s*const\s+IntBox\s*&
+r new\s+int
+> 1 2
+i `IntBox(const IntBox& other) : p_{new int{*other.p_}} {}` Yıldıza dikkat.
+@duzelt Bu `operator=` kendi belleğini silip `a = a` durumunda silinmiş yerden okuyor. Kendine atamayı denetle ve sırayı düzelt.
+~~~
+class IntBox {
+public:
+    IntBox(int v) : p_{new int{v}} {}
+    IntBox(const IntBox& other) : p_{new int{*other.p_}} {}
+    IntBox& operator=(const IntBox& other) {
+//? güvenli atama
+//-         delete p_;
+//-         p_ = new int{*other.p_};
+        if (this != &other) {
+            int* fresh{new int{*other.p_}};
+            delete p_;
+            p_ = fresh;
+        }
+//.
+        return *this;
+    }
+    ~IntBox() { delete p_; }
+    int get() const { return *p_; }
+private:
+    int* p_;
+};
+int main() {
+    IntBox a{7};
+    IntBox& same{a};
+    a = same;
+    IntBox b{1};
+    b = a;
+    std::cout << a.get() << ' ' << b.get();
+}
+~~~
+r this\s*[!=]=\s*&|&\s*other\s*[!=]=\s*this
+> 7 7
+i Sıra: denetle, yenisini ayır, eskisini sil, yeni adresi al.
+@kod `IntArray` derin kopyalansın: eleman sayısını al, yeni array ayır, elemanları döngüyle kopyala.
+~~~
+class IntArray {
+public:
+    IntArray(int n) : size_{n}, data_{new int[n]{}} {}
+//? copy constructor
+    IntArray(const IntArray& other) : size_{other.size_}, data_{new int[other.size_]} {
+        for (int i{0}; i < size_; ++i) { data_[i] = other.data_[i]; }
+    }
+//.
+    IntArray& operator=(const IntArray&) = delete;    // bu alıştırmada atama kapalı
+    ~IntArray() { delete[] data_; }
+    int& at(int i) { return data_[i]; }
+private:
+    int size_;
+    int* data_;
+};
+int main() {
+    IntArray a{3};
+    a.at(0) = 10;
+    a.at(2) = 30;
+    IntArray b{a};
+    b.at(0) = 77;
+    std::cout << a.at(0) << ' ' << b.at(0) << ' ' << b.at(2);
+}
+~~~
+r new\s+int\s*\[
+> 10 77 30
+i Tek `new int{...}` yerine `new int[other.size_]` ve bir `for` gerekir.
+# 9.13
+= Bir ifadeye şunu sor: "Bu, bu satırdan sonra da yaşayacak mı, adını söyleyebilir miyim?" `x` evet: kalıcı bir ev. `x + 5` hayır: hesaplanır, kullanılır ve kaybolur. Birincisine **lvalue**, ikincisine **rvalue** denir.
+= Hatırlatıcı: lvalue, atamanın **sol** tarafında durabilir. `x = 3` olur, `10 = x` olmaz.
+= Normal reference (`int&`) kalıcı nesnelere bağlanır. Geçici olanlar için ayrı bir tür vardır: `int&&`, **rvalue reference**. Neden ayırıyoruz? Geçici bir şeyin içini alırsan kimse üzülmez, zaten ölecek. 9.14 bütünüyle bunun üzerine kuruludur.
+~ Lvalue, adresi olan bir evdir. Rvalue, kuryenin elindeki pakettir: alırsan senindir, almazsan gider.
+: int x = 10 | x lvalue; 10 yalnızca geçici bir değer.
+: int& ref = x | Kalıcı nesneye takma ad.
+: // int& ref2 = 10 | 10'un evi yok; int& ona bağlanamaz.
+: int&& rref = 10 | Geçici değer yakalandı ve rref yaşadıkça yaşar.
+: ref = 20 | x = 20.
+: std::cout | 20 10.
+h Hangi satırda `int&`, evi olmayan bir değere bağlanmaya çalışıyor?
+h Toplamın sonucunun adı ne?
++ Derleyici ikisini ayırt eder ve uygun fonksiyonu seçer. 6.5'teki overloading burada lvalue/rvalue için çalışıyor.
+~~~run
+void who(int&)  { std::cout << "lvalue "; }
+void who(int&&) { std::cout << "rvalue "; }
+int main() {
+    int x{5};
+    who(x);
+    who(5);
+    who(x + 1);
+    who(x);
+}
+~~~
+> lvalue rvalue rvalue lvalue
+@soru `int a{1};` varken `a * 2` ifadesi lvalue mu, rvalue mu?
+% rvalue
+! Çarpımın sonucu geçicidir.
+@kod `x + 1` sonucuna bağlanan bir rvalue reference tanımla (adı `r`), 10 ekle ve yazdır.
+~~~
+int x{4};
+//? int&& kullan
+int&& r{x + 1};
+r += 10;
+std::cout << r;
+//.
+std::cout << ' ' << x;
+~~~
+r int\s*&&\s*r
+> 15 4
+i `int&& r{x + 1};` x'in kendisi değişmez.
+@duzelt `twice`, hem değişken hem geçici değerle çağrılabilmeli; `int&` buna izin vermiyor. Parametreyi, ikisine de bağlanan ve değiştirmeyen türe çevir.
+~~~
+//? parametre türünü değiştir
+//- int twice(int& n) { return n * 2; }
+int twice(const int& n) { return n * 2; }
+//.
+int main() {
+    int a{3};
+    std::cout << twice(a) << ' ' << twice(20 + 1);
+}
+~~~
+> 6 42
+i 6.6'da gördüğün `const` reference geçici değerlere de bağlanır. (`int` için düz kopya da olur.)
+# 9.14
+= Derin kopya güvenlidir ama pahalıdır: bir milyon eleman tek tek kopyalanır. Peki kaynak zaten çöpe gidecekse? O zaman kopyalamak yerine içindekini **devralabiliriz**: yalnızca adresi al, kaynağı boş bırak. Buna **move** denir.
+= Hangi durumda güvenli? Kaynak geçiciyse (rvalue). `MyClass(MyClass&&)` tam olarak bunu yakalar.
+= Adı olan bir nesneyi de taşımak istersen `std::move(n1)` yazarsın. Adı yanıltıcıdır: **hiçbir şey taşımaz.** "Buna geçici gibi davranabilirsin, izin veriyorum" der. Taşımayı move constructor yapar.
+= Taşınan nesne ölmez. Hâlâ geçerlidir ve destructor'ı çalışacaktır, ama içindekine güvenemezsin. Ona yeni bir değer verebilirsin.
+~ Taşınırken eşyanın aynısını satın alıp eski eve de bırakmak copy'dir. Kamyona yükleyip yeni eve götürmek move'dur: eski ev durur, ama boştur. `std::move` ise "taşıyabilirsiniz" kâğıdına atılan imzadır.
+: Number(int val) | Sıradan kurucu.
+: Number(const Number& other) | Kalıcı nesneden: kopyala.
+: Number(Number&& other) | Geçici ya da izin verilmiş nesneden: taşı.
+: Number n1(10) | Constructed.
+: Number n2 = std::move(n1) | İzin verildi: move constructor seçilir.
+: Number n3 = n1 | İzin yok: copy constructor.
+h `std::move` işi kendisi mi yapıyor, yoksa izin mi veriyor?
+h Taşınmış nesne ölü değil, ama içindeki belli değil. Eski içeriğe dayanmayan hangisi?
++ Şimdi gerçekten kaynak taşıyan bir class. Move constructor adresi alır ve kaynağınkini `nullptr` yapar. `nullptr` şart: yoksa ikisi de aynı belleği silerdi. (`delete nullptr` zararsızdır.)
+~~~run
+class Box {
+public:
+    Box(int v) : p_{new int{v}} {}
+    Box(Box&& other) : p_{other.p_} { other.p_ = nullptr; }   // devral, boşalt
+    ~Box() { delete p_; }
+    bool empty() const { return p_ == nullptr; }
+    int get() const { return *p_; }
+private:
+    int* p_;
+};
+int main() {
+    Box a{42};
+    Box b{std::move(a)};
+    std::cout << b.get() << ' ' << a.empty();
+}
+~~~
+> 42 1
+@soru `Number n4 = std::move(n3);` satırında hangi constructor seçilir? (İngilizce)
+% move constructor
+! `std::move` nesneyi rvalue'ya çevirdiği için `Number&&` uyar.
+@kod `a` vector'ünün içeriğini kopyalamadan `b`'ye taşı; sonra `a`'ya yeni bir değer listesi ata: `{7}`.
+~~~
+std::vector<int> a{1, 2, 3};
+//? taşı, sonra a'ya yeni değer ata
+std::vector<int> b{std::move(a)};
+a = std::vector<int>{7};
+//.
+std::cout << b.size() << ' ' << a.size() << ' ' << a[0];
+~~~
+r std::move\s*\(\s*a\s*\)
+> 3 1 7
+i `std::vector<int> b{std::move(a)};` Sonra atama serbest.
+@kod `Buffer` için move constructor yaz: array'i devral, kaynağı boş bırak (`nullptr` ve boyut 0).
+~~~
+class Buffer {
+public:
+    Buffer(int n) : size_{n}, data_{new int[n]{}} {}
+//? move constructor
+    Buffer(Buffer&& other) : size_{other.size_}, data_{other.data_} {
+        other.data_ = nullptr;
+        other.size_ = 0;
+    }
+//.
+    ~Buffer() { delete[] data_; }
+    int size() const { return size_; }
+private:
+    int size_;
+    int* data_;
+};
+int main() {
+    Buffer a{100};
+    Buffer b{std::move(a)};
+    std::cout << a.size() << ' ' << b.size();
+}
+~~~
+r Buffer\s*&&
+r nullptr
+> 0 100
+i İmza `Buffer(Buffer&& other)`. Önce al, sonra kaynağı sıfırla.

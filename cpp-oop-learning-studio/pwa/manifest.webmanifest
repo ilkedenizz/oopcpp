@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "C++ OOP Learning Studio",
+  "short_name": "C++ OOP",
+  "description": "C++ ile nesne yönelimli programlamayı sıfırdan, Türkçe ve kod yazarak öğren.",
+  "lang": "tr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FAF9F4",
+  "theme_color": "#FFFFFF",
+  "categories": ["education"],
+  "icons": [
+    { "src": "ikon/ikon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikon/maske-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

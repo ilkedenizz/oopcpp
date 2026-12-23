@@ -1,0 +1,824 @@
+# 13.1
+= Programın çalışıyor. Bitti mi? Bir hafta sonra "HTML çıktısı da istiyoruz", bir ay sonra "CSV de" derler. Kod yaşadıkça değişir. İyi tasarımın amacı bugünkü kodu süslemek değil, **yarınki değişikliği ucuzlatmaktır**.
+= Derleyici sana "tasarımın kötü" demez. Bunu belirtilerden sen anlarsın: her işi yapan dev bir class, her yeni türde uzayan bir `if` zinciri, "desteklenmiyor" yazan bir fonksiyon.
+= Bu ünitede bu belirtilerin her birine bir ilke eşleştireceğiz. Hepsinin araçlarını (interface, virtual, composition) zaten biliyorsun. İlkeler emir değildir; ihtiyaç görünce uygulanır.
+~ Dağınık bir mutfakta da yemek pişer. Ama tuzun yerini her seferinde ararsın ve yeni gelen aşçı hiçbir şey bulamaz.
+: if (kind == "text") | İlk istek.
+: else if (kind == "html") | İkinci istek: çalışan kod açıldı ve değişti.
+: else if (kind == "csv") | Üçüncüsü: aynı yer yine değişti.
+h Base söz verdi, derived "yapamam" diyor. 12.3'te bunun adı neydi?
++ Aynı işi iki yolla yazalım. Çıktılar aynı; fark, yeni bir biçim eklemek gerektiğinde ortaya çıkar. `v1`'i açıp değiştirmen gerekir, `v2`'ye dokunmazsın.
+~~~run
+void v1(const std::string& kind, const std::string& t) {
+    if (kind == "star") { std::cout << '*' << t << "* "; }
+    else if (kind == "dash") { std::cout << '-' << t << "- "; }
+}
+class Style { public: virtual ~Style() = default; virtual char mark() const = 0; };
+class Star : public Style { public: char mark() const override { return '*'; } };
+class Dash : public Style { public: char mark() const override { return '-'; } };
+void v2(const Style& s, const std::string& t) { std::cout << s.mark() << t << s.mark() << ' '; }
+int main() {
+    v1("star", "a");
+    v1("dash", "b");
+    v2(Star{}, "a");
+    v2(Dash{}, "b");
+}
+~~~
+> *a* -b- *a* -b-
+@soru Derleyici kötü tasarımı hata olarak gösterir mi? (evet / hayır)
+% hayır
+! Kötü tasarım da derlenir; belirtileri sen ararsın.
+@kod Yukarıdaki `Style` ailesine, `v2`'ye dokunmadan `Plus` (`+`) ekle.
+~~~
+class Style { public: virtual ~Style() = default; virtual char mark() const = 0; };
+class Star : public Style { public: char mark() const override { return '*'; } };
+void show(const Style& s, const std::string& t) { std::cout << s.mark() << t << s.mark() << ' '; }
+//? Plus class'ı
+class Plus : public Style { public: char mark() const override { return '+'; } };
+//.
+int main() {
+    show(Star{}, "a");
+    show(Plus{}, "c");
+}
+~~~
+> *a* +c+
+i Yalnızca yeni bir class yaz.
+@duzelt `price` fonksiyonu her yeni üyelikte uzuyor. İndirimi veren bir `Membership` base'iyle zinciri kaldır.
+~~~
+//? if zincirini kaldır
+//- class Membership { public: std::string kind; };
+//- class Gold : public Membership { public: Gold() { kind = "gold"; } };
+//- class Student : public Membership { public: Student() { kind = "student"; } };
+//- int price(int p, const Membership& m) {
+//-     if (m.kind == "gold") { return p - p * 20 / 100; }
+//-     else if (m.kind == "student") { return p - p * 50 / 100; }
+//-     return p;
+//- }
+class Membership { public: virtual ~Membership() = default; virtual int percent() const = 0; };
+class Gold : public Membership { public: int percent() const override { return 20; } };
+class Student : public Membership { public: int percent() const override { return 50; } };
+int price(int p, const Membership& m) { return p - p * m.percent() / 100; }
+//.
+int main() { std::cout << price(200, Gold{}) << ' ' << price(200, Student{}); }
+~~~
+r virtual
+> 160 100
+i Değişen tek şey yüzde. Onu virtual bir fonksiyona çevir.
+# 13.2
+= 8.11'de "ve kullanmadan anlat" testini öğrendin. **Single Responsibility Principle** bunu biraz daha kesin söyler: bir class'ın değişmek için **tek bir nedeni** olmalı.
+= "Neden" kelimesini "kim ister?" diye oku. Not hesabını öğretmen, metin düzenini sekreter, saklama yerini sistem yöneticisi değiştirmek ister. Üçü aynı class'ta ise birinin isteği ötekilerin kodunu bozabilir.
+= Yanlış anlaşılmasın: tek sorumluluk tek fonksiyon değildir. `average` ve `highest` aynı kişinin isteğiyle değişir; birlikte dursunlar.
+~ Tek kişinin aşçı, garson ve muhasebeci olduğu lokanta: vergi formu değişince mutfak durur.
+: class GradeCalculator | Yalnızca hesap.
+: int average | Boş liste de düşünülmüş: 0'a bölme yok.
+: class ReportText | Yalnızca metnin görünüşü.
+: std::to_string(avg) | Sayıyı metne çevirir.
+: class ReportFile | Yalnızca saklama.
+: GradeCalculator calc | Üç küçük parça.
+: file.save(formatter.format( | Parçalar birleşir: hesapla, biçimlendir, sakla.
+h Bu üç fonksiyonu değiştirmek isteyen kişi aynı kişi mi?
++ SRP'nin kazancını görelim: biçimlendiriciyi değiştirdik, hesap class'ına hiç dokunmadık.
+~~~run
+class Scores {
+public:
+    void add(int x) { sum_ += x; }
+    int total() const { return sum_; }
+private:
+    int sum_{0};
+};
+class PlainView { public: void show(const Scores& s) const { std::cout << s.total() << '\n'; } };
+class FancyView { public: void show(const Scores& s) const { std::cout << "== " << s.total() << " ==\n"; } };
+int main() {
+    Scores s;
+    s.add(40);
+    s.add(2);
+    PlainView{}.show(s);
+    FancyView{}.show(s);
+}
+~~~
+> 42
+> == 42 ==
+@soru SRP'ye göre bir class'ın değişmek için kaç nedeni olmalı?
+% 1
+! Tek neden, tek sorumluluk.
+@duzelt `Order` hem hesaplıyor hem fişi biçimlendiriyor. Biçimlendirmeyi `ReceiptText::format(int)` içine taşı.
+~~~
+//? ikiye ayır
+//- class Order {
+//- public:
+//-     void add(int p) { total_ += p; }
+//-     std::string receipt() const { return "Toplam: " + std::to_string(total_); }
+//- private:
+//-     int total_{0};
+//- };
+class Order {
+public:
+    void add(int p) { total_ += p; }
+    int total() const { return total_; }
+private:
+    int total_{0};
+};
+class ReceiptText {
+public:
+    std::string format(int total) const { return "Toplam: " + std::to_string(total); }
+};
+//.
+int main() {
+    Order o;
+    o.add(15);
+    o.add(25);
+    std::cout << ReceiptText{}.format(o.total());
+}
+~~~
+> Toplam: 40
+i `Order` yalnızca `add` ve `total` bilsin.
+@kod `GradeCalculator`'a aynı nedenle değişen `highest` ekle (boşsa 0). Yazdırma koyma.
+~~~
+class GradeCalculator {
+public:
+//? highest
+    int highest(const std::vector<int>& g) const {
+        int best{0};
+        for (int x : g) { if (x > best) { best = x; } }
+        return best;
+    }
+//.
+};
+int main() {
+    GradeCalculator c;
+    std::cout << c.highest({70, 95, 60}) << ' ' << c.highest({});
+}
+~~~
+> 95 0
+i Döngüyle en büyüğü tut; `std::cout` kullanma.
+# 13.3
+= 12.12'de gördüğün fikrin adı konuyor: **Open/Closed Principle**. Yeni davranış, eski kodun içine `if` ekleyerek değil, **yanına yeni class koyarak** gelsin.
+= Nasıl yapılır? Önce neyin değişip durduğunu bul (rapor biçimi). Oraya bir interface koy (Formatter). Kullanan kod yalnızca interface'i bilsin. Her yeni biçim yeni bir class olur.
+= Abartma tehlikesi de vardır. İkinci biçimi hiç olmayacak bir şey için interface yazmak, boş yere karmaşa demektir.
+~ Telefonuna yeni özellik için kasayı açıp devre lehimlemezsin; uygulama yüklersin.
+: struct Report | Yalnızca veri taşıyan küçük bir paket. `struct`, varsayılanı public olan class'tır.
+: class Formatter | Değişen nokta için söz.
+: virtual std::string format(const Report& r) const = 0 | Tek söz.
+: class TextFormatter : public Formatter | Birinci biçim.
+: class CsvFormatter : public Formatter | Sonradan eklenen biçim; eskilere dokunulmadı.
+: void printReport(const Formatter& f, const Report& r) | Hiç değişmeyen kod.
+: Report r{"Ayse", 85} | Veri.
+: printReport(TextFormatter{}, r) | Ayse: 85.
+: printReport(CsvFormatter{}, r) | Ayse,85.
+h `printReport`'un içinde hangi class adları geçiyor?
+^ `struct` ile `class` arasındaki tek fark varsayılan erişimdir: struct'ta public, class'ta private. Slaytlarda bu fark ayrıca anlatılmıyor.
++ Başka bir değişen nokta: vergi hesabı. Ülke eklenince `invoice` aynı kalıyor.
+~~~run
+class Tax { public: virtual ~Tax() = default; virtual int of(int price) const = 0; };
+class NoTax : public Tax { public: int of(int) const override { return 0; } };
+class Vat20 : public Tax { public: int of(int p) const override { return p * 20 / 100; } };
+int invoice(int price, const Tax& t) { return price + t.of(price); }
+int main() { std::cout << invoice(100, NoTax{}) << ' ' << invoice(100, Vat20{}); }
+~~~
+> 100 120
+@soru OCP'de yeni davranış eski kodu değiştirerek mi, yeni class ekleyerek mi gelir?
+% yeni class ekleyerek
+! Genişlemeye açık, değişikliğe kapalı.
+@kod `printReport`'a dokunmadan `HtmlFormatter` ekle: `<b>Ayse</b> 85`.
+~~~
+struct Report { std::string student; int average; };
+class Formatter { public: virtual ~Formatter() = default; virtual std::string format(const Report& r) const = 0; };
+void printReport(const Formatter& f, const Report& r) { std::cout << f.format(r); }
+//? HtmlFormatter
+class HtmlFormatter : public Formatter {
+public:
+    std::string format(const Report& r) const override {
+        return "<b>" + r.student + "</b> " + std::to_string(r.average);
+    }
+};
+//.
+int main() { printReport(HtmlFormatter{}, Report{"Ayse", 85}); }
+~~~
+> <b>Ayse</b> 85
+i `format` metni birleştirip döndürür; sayı için `std::to_string`.
+@duzelt `filter` her yeni ölçütte değişiyor. Ölçütü bir interface'e çıkar: `Rule` (`bool ok(int) const`), `Even` ve `Big` (10'dan büyük).
+~~~
+//? değişen nokta: ölçüt
+//- int filter(const std::vector<int>& v, const std::string& rule) {
+//-     int n{0};
+//-     for (int x : v) {
+//-         if (rule == "even" && x % 2 == 0) { ++n; }
+//-         if (rule == "big" && x > 10) { ++n; }
+//-     }
+//-     return n;
+//- }
+class Rule { public: virtual ~Rule() = default; virtual bool ok(int x) const = 0; };
+class Even : public Rule { public: bool ok(int x) const override { return x % 2 == 0; } };
+class Big : public Rule { public: bool ok(int x) const override { return x > 10; } };
+int filter(const std::vector<int>& v, const Rule& rule) {
+    int n{0};
+    for (int x : v) { if (rule.ok(x)) { ++n; } }
+    return n;
+}
+//.
+int main() {
+    std::vector<int> v{2, 11, 14, 7};
+    std::cout << filter(v, Even{}) << filter(v, Big{});
+}
+~~~
+r virtual
+> 22
+i `filter(const std::vector<int>& v, const Rule& rule)` yalnızca `rule.ok(x)` sorar.
+# 13.4
+= 12.3'te penguenle tanıştık. Şimdi daha sinsi bir örnek: kare. Matematikte her kare bir dikdörtgendir, cümle testi de geçer. Yine de kodda sorun çıkar!
+= Neden? Rectangle iki söz verir: "`setWidth` yalnızca genişliği değiştirir, `setHeight` yalnızca yüksekliği." Kare kenarlarını eşit tutmak zorunda olduğu için birini değiştirince öteki de değişir. Söz bozulur. `stretch` 5 × 4 = 20 bekler, 16 bulur.
+= Ders: is-a testi **davranışla** yapılır, sözlükle değil. "Rectangle'ın yaptığı her şeyi, aynı sonuçla yapabilir mi?"
+= Derived ne yapabilir? Daha fazlasını kabul edebilir ve daha fazlasını verebilir. Daha fazlasını şart koşamaz, daha azını veremez.
+~ Otomatik vites araba sürebilen birine düz vites verirsen "o da araba" demek yetmez; direksiyonun yanında beklediği şeyler aynı çalışmalıdır.
+: class Rectangle | Sözleri veren base.
+: virtual void setWidth(int w) | "Yalnızca genişlik."
+: virtual void setHeight(int h) | "Yalnızca yükseklik."
+: int area() const | En çarpı boy.
+: class Square : public Rectangle | Cümle doğru, davranış değil.
+: void setWidth(int w) override | İkisini birden değiştirir: söz bozuldu.
+: void setHeight(int h) override | O da.
+: void stretch(Rectangle& r) | Yalnızca Rectangle'ın sözüne güvenen dürüst kod.
+: r.setWidth(5) | Genişlik 5.
+: r.setHeight(4) | Kare burada genişliği de 4 yapar.
+: stretch(rect) | 20.
+: stretch(sq) | 16: sürpriz.
+h `stretch` neye güvenmişti? Square o sözü tuttu mu?
+h Hangi seçenek, base ile çalışan eski kodu asla şaşırtmaz?
++ Doğru hiyerarşi: ortak söz yalnızca `area()`. Kare ve dikdörtgen kardeş oldular; kimse kimsenin sözünü bozmuyor.
+~~~run
+class Shape { public: virtual ~Shape() = default; virtual int area() const = 0; };
+class Rectangle : public Shape {
+public:
+    Rectangle(int w, int h) : w_{w}, h_{h} {}
+    void setWidth(int w) { w_ = w; }
+    int area() const override { return w_ * h_; }
+private: int w_, h_;
+};
+class Square : public Shape {
+public:
+    Square(int s) : s_{s} {}
+    int area() const override { return s_ * s_; }
+private: int s_;
+};
+int main() {
+    Rectangle r{2, 4};
+    r.setWidth(5);
+    Square s{4};
+    const Shape* all[]{&r, &s};
+    for (const Shape* x : all) { std::cout << x->area() << ' '; }
+}
+~~~
+> 20 16
+@soru Base "0–100 arası her değeri kabul ederim" diyor. Derived "yalnızca 50–100" diyebilir mi? (evet / hayır)
+% hayır
+! Daha fazlasını şart koşmak, base'e güvenen kodu bozar.
+@duzelt `SilentPrinter` "her `print` bir satır yazar" sözünü tutmuyor. Sözü tutacak biçimde düzelt: metnin yerine `(sessiz)` yazsın.
+~~~
+class Printer { public: virtual ~Printer() = default; virtual void print(const std::string& s) const { std::cout << s << '\n'; } };
+class SilentPrinter : public Printer {
+public:
+//? sözü tut
+//-     void print(const std::string&) const override { }
+    void print(const std::string&) const override { std::cout << "(sessiz)\n"; }
+//.
+};
+void twoLines(const Printer& p) { p.print("a"); p.print("b"); }
+int main() {
+    twoLines(Printer{});
+    twoLines(SilentPrinter{});
+}
+~~~
+> a
+> b
+> (sessiz)
+> (sessiz)
+i Söz "bir satır yazmak". İçeriği değişebilir, satır sayısı değişemez.
+@kod Base'in sözünü teste çevir: `holds(Account&)`, 50 yatırınca bakiyenin tam 50 arttığını denetleyip true/false döndürsün.
+~~~
+class Account {
+public:
+    virtual ~Account() = default;
+    virtual void deposit(int x) { balance_ += x; }
+    int balance() const { return balance_; }
+protected:
+    int balance_{0};
+};
+class FeeAccount : public Account { public: void deposit(int x) override { balance_ += x - 1; } };
+//? holds
+bool holds(Account& a) {
+    int before{a.balance()};
+    a.deposit(50);
+    return a.balance() == before + 50;
+}
+//.
+int main() {
+    Account a;
+    FeeAccount f;
+    std::cout << holds(a) << holds(f);
+}
+~~~
+> 10
+i Önceki bakiyeyi sakla, yatır, karşılaştır. FeeAccount'un testten kalması beklenen sonuçtur.
+# 13.5
+= Birinin kodundan yararlanmanın iki yolu var. Miras alırsan **her şeyini** alırsın ve dışarıya da açarsın. Üye yaparsan içeriden kullanır, dışarıya **yalnızca istediğini** gösterirsin. "Composition over inheritance" ikincisini önce düşün demektir.
+= İkinci kazanç daha da büyüktür: parça **değiştirilebilir**. Karakterin yürümesi bir üyeyse çalışırken uçmaya çevirebilirsin. Miras aldıysan doğduğun gibi kalırsın.
+= Üçüncüsü sayıdır. 3 hareket ve 2 silahı mirasla birleştirirsen 6 class gerekir (YürüyenKılıçlı, UçanKılıçlı…). Parçalarla 5 yeter.
+= İşi parçaya yaptırmaya **delegation** denir; 10.6'daki `engine_.start()` buydu.
+~ Lego karakter: şapkasını çıkarıp kask takarsın. Tek parça dökme oyuncakta şapkayı değiştirmek için yenisini kalıba dökmen gerekir.
+: class Movement | Değiştirilebilir parçanın sözü.
+: class Walk : public Movement | Bir seçenek.
+: class Fly  : public Movement | Başka bir seçenek.
+: Character(const std::string& name, const Movement* m) | Parça dışarıdan veriliyor.
+: void setMovement | Parça sonradan değişebilir.
+: movement_->move() | İşi parçaya yaptır: delegation.
+: const Movement* movement_ | Pointer: değişebilsin diye (7.2).
+: Walk walk | Parçalar karakterden önce doğar, uzun yaşar.
+: Character knight("Knight", &walk) | Yürüyen şövalye.
+: knight.act() | Knight walks.
+: knight.setMovement(&fly) | Aynı şövalye, yeni parça.
+h `std::vector`'ün hangi işlemleri "yalnızca tepeden" kuralını bozar?
+h Her seçenek için bir class yaz ve topla, çarpma.
++ Stack örneğini doğru hâliyle yazalım. Vector içeride; dışarıda yalnızca stack'in kuralına uyan işlemler var.
+~~~run
+class Stack {
+public:
+    void push(int x) { data_.push_back(x); }
+    int pop() {
+        int top{data_.at(data_.size() - 1)};
+        data_.pop_back();
+        return top;
+    }
+    std::size_t size() const { return data_.size(); }
+private:
+    std::vector<int> data_;
+};
+int main() {
+    Stack s;
+    s.push(1);
+    s.push(2);
+    std::cout << s.pop() << ' ' << s.size();
+    // s[0] = 9;        // derlenmez: kural korunuyor
+}
+~~~
+> 2 1
+@soru 4 hareket ve 3 silah için composition ile kaç küçük parça class'ı gerekir?
+% 7
+! 4 + 3. Mirasla 12 birleşim olurdu.
+@kod `Robot`'a değiştirilebilir ses ekle: `Voice` parçası pointer ile tutulsun, `setVoice` değiştirsin, `speak()` işi ona yaptırsın.
+~~~
+class Voice { public: virtual ~Voice() = default; virtual void say() const = 0; };
+class Beep : public Voice { public: void say() const override { std::cout << "bip "; } };
+class Human : public Voice { public: void say() const override { std::cout << "merhaba "; } };
+//? Robot class'ı
+class Robot {
+public:
+    Robot(const Voice* v) : voice_{v} {}
+    void setVoice(const Voice* v) { voice_ = v; }
+    void speak() const { voice_->say(); }
+private:
+    const Voice* voice_;
+};
+//.
+int main() {
+    Beep b;
+    Human h;
+    Robot r{&b};
+    r.speak();
+    r.setVoice(&h);
+    r.speak();
+}
+~~~
+r Voice\s*\*
+> bip merhaba
+i `Character` örneğindeki `movement_` ile aynı kurgu.
+@duzelt `Queue`, vector'den miras aldığı için `clear` ve `insert` gibi işlemler de açık. Composition'a çevir; yalnızca `add` ve `count` kalsın.
+~~~
+//? vector'ü içeri al
+//- class Queue : public std::vector<int> {
+//- public:
+//-     void add(int x) { push_back(x); }
+//-     std::size_t count() const { return size(); }
+//- };
+class Queue {
+public:
+    void add(int x) { items_.push_back(x); }
+    std::size_t count() const { return items_.size(); }
+private:
+    std::vector<int> items_;
+};
+//.
+int main() {
+    Queue q;
+    q.add(4);
+    q.add(5);
+    std::cout << q.count();
+}
+~~~
+r private|class\s+\w+\s*(:[^{]*)?\{\s*(?!public)\S
+> 2
+i `std::vector<int> items_;` private bir üye olsun.
+# 13.6
+= Şimdi dört ilkeyi tek bir küçük sistemde göreceğiz. ReportService bir orkestra şefidir: kendisi çalgı çalmaz; hesabı hesaplayıcıya, metni biçimlendiriciye, saklamayı depoya yaptırır.
+= Üyelere bakıp ilişkileri oku. `calc_` bir değer: servis onun **sahibi** (10.4). `formatter_` ve `store_` reference: servis onları yalnızca **bilir** (10.2) ve hangi türden olduklarını bilmez, çünkü ikisi de interface.
+= Sonuç: yeni biçim ya da yeni depo geldiğinde bu class'ın tek satırı değişmez.
+~ Şef menüyü yönetir; yeni bir fırın alındığında menü kitabı yeniden yazılmaz.
+: ReportService(const Formatter& f, const Store& s) | Parçalar dışarıdan verilir.
+: void publish | Bütün akış burada.
+: Report r{name, calc_.average(g)} | Hesap, sahibi olduğu parçada.
+: store_.save(formatter_.format(r)) | Biçimlendir, sakla: iki delegation.
+: GradeCalculator calc_ | Sahibi.
+: const Formatter& formatter_ | Kullandığı interface.
+: const Store& store_ | Kullandığı öteki interface.
+h ReportService hangi iki interface'i biliyor? Kaydetme işi hangisinin sözü?
++ Sistemin tamamını çalıştıralım. İki farklı depo, aynı servis kodu.
+~~~run
+struct Report { std::string student; int average; };
+class Formatter { public: virtual ~Formatter() = default; virtual std::string format(const Report& r) const = 0; };
+class Store { public: virtual ~Store() = default; virtual void save(const std::string& t) const = 0; };
+class Text : public Formatter { public: std::string format(const Report& r) const override { return r.student + ":" + std::to_string(r.average); } };
+class FileStore : public Store { public: void save(const std::string& t) const override { std::cout << "[file] " << t << '\n'; } };
+class DbStore : public Store { public: void save(const std::string& t) const override { std::cout << "[db] " << t << '\n'; } };
+class GradeCalculator {
+public:
+    int average(const std::vector<int>& g) const {
+        int sum{0}, n{0};
+        for (int x : g) { sum += x; ++n; }
+        return n == 0 ? 0 : sum / n;
+    }
+};
+class ReportService {
+public:
+    ReportService(const Formatter& f, const Store& s) : formatter_(f), store_(s) {}
+    void publish(const std::string& name, const std::vector<int>& g) const {
+        store_.save(formatter_.format(Report{name, calc_.average(g)}));
+    }
+private:
+    GradeCalculator calc_;
+    const Formatter& formatter_;
+    const Store& store_;
+};
+int main() {
+    Text text;
+    FileStore file;
+    DbStore db;
+    ReportService(text, file).publish("Ayse", {80, 90});
+    ReportService(text, db).publish("Can", {70});
+}
+~~~
+> [file] Ayse:85
+> [db] Can:70
+@soru `GradeCalculator calc_;` üyesi hangi ilişkiyi gösterir? (10. ünite, İngilizce)
+% composition
+! Değer olarak saklanıyor; servis onun sahibi.
+@kod Bir `Notifier` servisi yaz: `Channel` interface'ini (`send(text)`) constructor'da alsın, `welcome(name)` `Hos geldin <ad>` metnini kanala yollasın.
+~~~
+class Channel { public: virtual ~Channel() = default; virtual void send(const std::string& t) const = 0; };
+class Sms : public Channel { public: void send(const std::string& t) const override { std::cout << "SMS: " << t << '\n'; } };
+class Mail : public Channel { public: void send(const std::string& t) const override { std::cout << "MAIL: " << t << '\n'; } };
+//? Notifier class'ı
+class Notifier {
+public:
+    Notifier(const Channel& c) : channel_{c} {}
+    void welcome(const std::string& name) const { channel_.send("Hos geldin " + name); }
+private:
+    const Channel& channel_;
+};
+//.
+int main() {
+    Sms sms;
+    Mail mail;
+    Notifier{sms}.welcome("Ada");
+    Notifier{mail}.welcome("Can");
+}
+~~~
+> SMS: Hos geldin Ada
+> MAIL: Hos geldin Can
+i Üye `const Channel& channel_;`, iş `channel_.send(...)`.
+@kod `Notifier`'a dokunmadan yeni bir kanal ekle: `Loud`, metnin sonuna `!!!` koyup yazdırsın.
+~~~
+class Channel { public: virtual ~Channel() = default; virtual void send(const std::string& t) const = 0; };
+class Notifier {
+public:
+    Notifier(const Channel& c) : channel_{c} {}
+    void welcome(const std::string& name) const { channel_.send("Merhaba " + name); }
+private:
+    const Channel& channel_;
+};
+//? Loud kanalı
+class Loud : public Channel { public: void send(const std::string& t) const override { std::cout << t << "!!!"; } };
+//.
+int main() {
+    Loud l;
+    Notifier{l}.welcome("Ece");
+}
+~~~
+> Merhaba Ece!!!
+i OCP: yalnızca `Channel`'dan türeyen bir class.
+# 13.7
+= Büyük bir interface düşün: "Equipment: hasar ver, savun, iyileştir." Kılıç yapıyorsun; iyileştirme de yazman gerekiyor. Ne yazacaksın? 0 döndüren boş bir yalan. **Interface Segregation Principle** der ki: kimseyi kullanmadığı söze zorlama; sözleri küçük parçalara böl.
+= Küçük interface'ler birleştirilebilir. Büyülü kılıç hem silah hem iyileştiricidir: iki rol üstlenir (11.9). Sıradan kılıç yalnızca birini.
+~ Spor salonunda "yüzme + tenis + sauna" tek paketse yalnızca yüzmek isteyen de hepsini öder. Ayrı kartlar daha adildir.
+: class Weapon | Yalnızca hasar sözü.
+: class HealingItem | Yalnızca iyileştirme sözü.
+: class MagicSword : public Weapon, public HealingItem | İki rolü de gerçekten yapabiliyor.
+: int getDamage() const override | Birinci söz.
+: int getHealingAmount() const override | İkinci söz.
+: std::cout | 40 10.
+h Kılıç iyileştirebiliyor mu? Yapamadığı bir şeyin sözünü vermeli mi?
++ Küçük interface'in kullanan tarafa kazancı: `heal` fonksiyonu yalnızca iyileştirme bilen bir şey ister; silahlardan haberi bile yoktur.
+~~~run
+class Weapon      { public: virtual ~Weapon() = default;      virtual int damage() const = 0; };
+class HealingItem { public: virtual ~HealingItem() = default; virtual int healing() const = 0; };
+class Sword  : public Weapon      { public: int damage() const override { return 20; } };
+class Potion : public HealingItem { public: int healing() const override { return 15; } };
+class Magic  : public Weapon, public HealingItem {
+public:
+    int damage() const override { return 40; }
+    int healing() const override { return 10; }
+};
+int hit(int hp, const Weapon& w) { return hp - w.damage(); }
+int heal(int hp, const HealingItem& h) { return hp + h.healing(); }
+int main() {
+    int hp{100};
+    Magic m;
+    hp = hit(hp, Sword{});
+    hp = heal(hp, Potion{});
+    hp = hit(hp, m);
+    hp = heal(hp, m);
+    std::cout << hp;
+}
+~~~
+> 65
+@soru ISP: kullanılmayan fonksiyonlar içeren büyük interface ne yapılmalıdır?
+% bölünmelidir
+! Küçük ve odaklı interface'lere ayrılır.
+@duzelt `Printer` tarama yapamıyor ama `scan` yazmaya zorlanmış. Interface'i `CanPrint` ve `CanScan` diye böl; `Combo` ikisini de uygulasın.
+~~~
+//? interface'i böl
+//- class Machine { public: virtual ~Machine() = default; virtual void print() const = 0; virtual void scan() const = 0; };
+//- class Printer : public Machine {
+//- public:
+//-     void print() const override { std::cout << "yaz "; }
+//-     void scan() const override { std::cout << "yapamam "; }
+//- };
+//- class Combo : public Machine {
+//- public:
+//-     void print() const override { std::cout << "yaz "; }
+//-     void scan() const override { std::cout << "tara "; }
+//- };
+class CanPrint { public: virtual ~CanPrint() = default; virtual void print() const = 0; };
+class CanScan  { public: virtual ~CanScan() = default;  virtual void scan() const = 0; };
+class Printer : public CanPrint { public: void print() const override { std::cout << "yaz "; } };
+class Combo : public CanPrint, public CanScan {
+public:
+    void print() const override { std::cout << "yaz "; }
+    void scan() const override { std::cout << "tara "; }
+};
+//.
+int main() {
+    Printer p;
+    Combo c;
+    p.print();
+    c.print();
+    c.scan();
+}
+~~~
+r CanPrint
+r CanScan
+> yaz yaz tara
+i `Printer` yalnızca `CanPrint`'ten türesin.
+@kod `Shield` yalnızca `DefensiveItem` (`defense()`: 25) uygulasın. `block(int damage, const DefensiveItem&)` kalan hasarı versin (en az 0).
+~~~
+class DefensiveItem { public: virtual ~DefensiveItem() = default; virtual int defense() const = 0; };
+//? Shield ve block
+class Shield : public DefensiveItem { public: int defense() const override { return 25; } };
+int block(int damage, const DefensiveItem& d) {
+    int left{damage - d.defense()};
+    return left < 0 ? 0 : left;
+}
+//.
+int main() { std::cout << block(40, Shield{}) << ' ' << block(10, Shield{}); }
+~~~
+> 15 0
+i Eksiye düşmeyi `?:` ile engelle.
+# 13.8
+= Savaş sistemi mesajı doğrudan ekrana yazan class'ı içeride tutuyorsa ona **bağlıdır**. Mesajı dosyaya yazmak isteyince savaş kodunu açman gerekir. Oysa savaşın mesajın nereye yazıldığıyla ilgisi yok.
+= **Dependency Inversion Principle** araya bir söz koyar: `ILogger`. Savaş sistemi yalnızca bu sözü bilir. Ekrana yazan da dosyaya yazan da bu sözü uygular.
+= "Tersine çevirme" nerede? Önce üst düzey (savaş) alt düzeye (ekran) bakıyordu. Şimdi ikisi de ortadaki soyutlamaya bakıyor; alt düzeyin oku yukarı döndü.
+~ Lambayı duvardaki tele lehimlemezsin; ikisi de duy standardına uyar. Ampulü değiştirmek için elektrikçi gerekmez.
+: class ILogger | Ortadaki söz. Baştaki I, "interface" geleneğidir.
+: class ConsoleLogger : public ILogger | Alt düzey: ekrana yazar.
+: class FileLogger : public ILogger | Alt düzey: dosyaya yazar gibi yapıyor (örnekte ekrana `[file]` yazıyor).
+: class CombatSystem | Üst düzey: savaş.
+: CombatSystem(ILogger& logger) : logger_(logger) {} | Hangi logger olduğunu dışarısı seçer.
+: logger_.log("Attack completed!") | Yalnızca söze güvenir.
+: ILogger& logger_ | Bağ, somut class'a değil soyutlamaya.
+: ConsoleLogger console | Seçenek 1.
+: FileLogger file | Seçenek 2.
+: CombatSystem(console).attack() | Ekrana.
+: CombatSystem(file).attack() | Aynı savaş kodu, başka hedef.
+h `CombatSystem` somut bir logger tutsaydı, mesajın yeri değişince hangi class'ı açardın?
+h Üst ve alt arasındaki ortak şeyin adı neydi?
++ Test için de çok işe yarar: mesajları yazmak yerine sayan sahte bir logger verebiliriz. Savaş kodunun haberi olmaz.
+~~~run
+class ILogger { public: virtual ~ILogger() = default; virtual void log(const std::string& m) = 0; };
+class CountingLogger : public ILogger {
+public:
+    void log(const std::string&) override { ++count_; }
+    int count() const { return count_; }
+private:
+    int count_{0};
+};
+class CombatSystem {
+public:
+    CombatSystem(ILogger& l) : logger_{l} {}
+    void attack() { logger_.log("vurdu"); }
+private:
+    ILogger& logger_;
+};
+int main() {
+    CountingLogger fake;
+    CombatSystem c{fake};
+    c.attack();
+    c.attack();
+    std::cout << fake.count();
+}
+~~~
+> 2
+@soru DIP'e göre `CombatSystem` somut class'a mı, soyutlamaya mı bağlı olmalı?
+% soyutlamaya
+! `ILogger` interface'ine.
+@duzelt `Alarm` doğrudan `Siren`'e bağlı. Araya `IOutput` (`fire()`) koy; `main`'deki gibi hem `Siren` hem `Light` verilebilsin.
+~~~
+//? soyutlama ekle
+//- class Siren { public: void fire() const { std::cout << "viu "; } };
+//- class Light { public: void fire() const { std::cout << "isik "; } };
+//- class Alarm {
+//- public:
+//-     Alarm(const Siren& s) : out_{s} {}
+//-     void trigger() const { out_.fire(); }
+//- private:
+//-     const Siren& out_;
+//- };
+class IOutput { public: virtual ~IOutput() = default; virtual void fire() const = 0; };
+class Siren : public IOutput { public: void fire() const override { std::cout << "viu "; } };
+class Light : public IOutput { public: void fire() const override { std::cout << "isik "; } };
+class Alarm {
+public:
+    Alarm(const IOutput& o) : out_{o} {}
+    void trigger() const { out_.fire(); }
+private:
+    const IOutput& out_;
+};
+//.
+int main() {
+    Siren s;
+    Light l;
+    Alarm{s}.trigger();
+    Alarm{l}.trigger();
+}
+~~~
+r (class|struct)\s+IOutput
+> viu isik
+i Üç değişiklik: interface yaz, iki class onu uygulasın, `Alarm` `const IOutput&` tutsun.
+@kod `Greeter` saati bir `IClock`'tan (`hour()`) öğrensin: 12'den küçükse `Gunaydin `, değilse `Iyi gunler `. Sabit saat veren `FixedClock(int)` da yaz.
+~~~
+class IClock { public: virtual ~IClock() = default; virtual int hour() const = 0; };
+//? FixedClock ve Greeter
+class FixedClock : public IClock {
+public:
+    FixedClock(int h) : h_{h} {}
+    int hour() const override { return h_; }
+private:
+    int h_;
+};
+class Greeter {
+public:
+    Greeter(const IClock& c) : clock_{c} {}
+    void greet() const { std::cout << (clock_.hour() < 12 ? "Gunaydin " : "Iyi gunler "); }
+private:
+    const IClock& clock_;
+};
+//.
+int main() {
+    FixedClock morning{9}, evening{18};
+    Greeter{morning}.greet();
+    Greeter{evening}.greet();
+}
+~~~
+> Gunaydin Iyi gunler
+i `Greeter` yalnızca `const IClock&` tanır; gerçek saat mi sahte saat mi bilmez.
+# 13.9
+= Son konu, bütün üniteyi tek bir hikâyede toplar. Oyun büyüdükçe her adımda bir belirti görülür ve bir ilke uygulanır. Sırayı ezberleme; **belirti → ilke** eşleşmesini oku.
+= Dev class: böl (SRP). Her silahta değişen kod: interface (OCP). Hasarı eksi olan "iyileştirici silah": sözünü bozuyor, ayrı söz ver (LSP). Kullanılmayan fonksiyonlar: küçük interface'ler (ISP). Somut logger'a bağlılık: soyutlama (DIP).
+= Hepsinin altında aynı düşünce yatar: değişen şeyi değişmeyenden ayır.
+~ Büyüyen bir ev: önce tek oda, sonra mutfak ayrılır, sonra tesisat ortak standarda bağlanır. Her adım, yaşanan bir sıkıntıdan doğar.
+: class Weapon | Değişen nokta: silahlar.
+: class Sword : public Weapon | Hasarı 20.
+: class Axe   : public Weapon | Sonradan eklendi; hasarı 30.
+: class Character | Yalnızca kendi sağlığını bilir (SRP).
+: void takeDamage(int d) | Sağlık yalnızca bu kapıdan değişir (8.9).
+: class CombatSystem | Yalnızca savaş kuralı.
+: void attack(Character& target, const Weapon& weapon) | Hangi silah olduğunu sormaz.
+: combat.attack(orc, Sword{}) | 100 - 20.
+: combat.attack(orc, Axe{}) | 80 - 30.
+: std::cout << orc.health() | 50.
+h İmza doğru, derleniyor. Saldırınca hedefin canı artıyorsa hangi söz bozuldu?
++ Hikâyeyi bir adım ileri götürelim: iyileştirme ayrı bir söz olarak ve log soyutlamasıyla birlikte.
+~~~run
+class Weapon { public: virtual ~Weapon() = default; virtual int damage() const = 0; };
+class HealingItem { public: virtual ~HealingItem() = default; virtual int healing() const = 0; };
+class ILogger { public: virtual ~ILogger() = default; virtual void log(const std::string& m) = 0; };
+class Axe : public Weapon { public: int damage() const override { return 30; } };
+class Staff : public HealingItem { public: int healing() const override { return 25; } };
+class Console : public ILogger { public: void log(const std::string& m) override { std::cout << m << '\n'; } };
+class Character {
+public:
+    void change(int d) { hp_ += d; }
+    int hp() const { return hp_; }
+private:
+    int hp_{100};
+};
+class CombatSystem {
+public:
+    CombatSystem(ILogger& l) : log_{l} {}
+    void attack(Character& t, const Weapon& w) { t.change(-w.damage()); log_.log("vurdu: " + std::to_string(t.hp())); }
+    void heal(Character& t, const HealingItem& h) { t.change(h.healing()); log_.log("iyilesti: " + std::to_string(t.hp())); }
+private:
+    ILogger& log_;
+};
+int main() {
+    Console c;
+    CombatSystem combat{c};
+    Character orc;
+    combat.attack(orc, Axe{});
+    combat.heal(orc, Staff{});
+}
+~~~
+> vurdu: 70
+> iyilesti: 95
+@soru Belirti: "her yeni silahta `attack` içindeki `if` uzuyor." Hangi ilke? (kısaltması)
+% OCP
+! Değişen noktaya interface konur: `Weapon`.
+@kod `CombatSystem`'e dokunmadan `Bow` silahını ekle. Hasarı ok sayısına bağlı olsun: `Bow(int arrows)`, her ok 5 hasar.
+~~~
+class Weapon { public: virtual ~Weapon() = default; virtual int getDamage() const = 0; };
+class Character {
+public:
+    void takeDamage(int d) { health_ -= d; }
+    int health() const { return health_; }
+private:
+    int health_{100};
+};
+class CombatSystem { public: void attack(Character& t, const Weapon& w) { t.takeDamage(w.getDamage()); } };
+//? Bow class'ı
+class Bow : public Weapon {
+public:
+    Bow(int arrows) : arrows_{arrows} {}
+    int getDamage() const override { return arrows_ * 5; }
+private:
+    int arrows_;
+};
+//.
+int main() {
+    Character orc;
+    CombatSystem{}.attack(orc, Bow{3});
+    std::cout << orc.health();
+}
+~~~
+> 85
+i `Sword` gibi türet, ama bir üyesi ve constructor'ı olsun.
+@duzelt `HealingStaff` eksi hasarlı bir `Weapon`. Kendi interface'ine taşı: `HealingItem` (`healing()`: 25) ve `CombatSystem::heal`.
+~~~
+class Weapon { public: virtual ~Weapon() = default; virtual int getDamage() const = 0; };
+class Character {
+public:
+    void takeDamage(int d) { health_ -= d; }
+    void restore(int h) { health_ += h; }
+    int health() const { return health_; }
+private:
+    int health_{50};
+};
+//? doğru söz, doğru class
+//- class HealingStaff : public Weapon { public: int getDamage() const override { return -25; } };
+//- class CombatSystem {
+//- public:
+//-     void attack(Character& t, const Weapon& w) { t.takeDamage(w.getDamage()); }
+//- };
+class HealingItem { public: virtual ~HealingItem() = default; virtual int healing() const = 0; };
+class HealingStaff : public HealingItem { public: int healing() const override { return 25; } };
+class CombatSystem {
+public:
+    void attack(Character& t, const Weapon& w) { t.takeDamage(w.getDamage()); }
+    void heal(Character& t, const HealingItem& h) { t.restore(h.healing()); }
+};
+//.
+int main() {
+    Character ally;
+    CombatSystem{}.heal(ally, HealingStaff{});
+    std::cout << ally.health();
+}
+~~~
+r (class|struct)\s+HealingItem
+> 75
+i LSP ve ISP birlikte: ayrı söz, ayrı fonksiyon.

@@ -1,0 +1,330 @@
+# 13.1
+Çalışan kod işin sonu değildir; gereksinimler hep değişir. Tasarım ilkeleri değişikliği ucuz ve güvenli yapmayı amaçlar. Derleyici bunları denetlemez, çünkü kötü tasarım da derlenir.
+- Belirtiler: her işi yapan dev sınıf (SRP), tipe göre uzayan `if/else` (OCP), "desteklenmiyor" diyen derived sınıf (LSP), yalnızca kod almak için inheritance (composition).
+- İlkeler kural değil rehberdir: ilk günden her yere interface koyma.
+~~~frag 6
+if (kind == "text")      { ... }
+else if (kind == "html") { ... }
+else if (kind == "csv")  { ... }     // her yeni tür aynı kodu değiştirir
+~~~
+? Bir derived sınıfın fonksiyonu yalnızca "not supported" yazdırıyor. Hangi ilke bozulmuş olabilir?
+* Substitutability (LSP)
+- Single Responsibility
+- Open/Closed
+- Dependency Inversion
+! Derived sınıf base'in verdiği sözü tutmuyor.
+
+# 13.2
+**Single Responsibility Principle**: bir sınıfın değişmek için tek bir nedeni olmalıdır. `GradeReport` hem ortalama hesaplıyor hem metni biçimlendiriyor hem kaydediyor hem e-posta yolluyorsa dört ayrı kişi onu değiştirmek isteyebilir. Çözüm dört küçük sınıftır.
+- Test: sınıfı "ve" kullanmadan tek cümleyle anlat.
+- Tek sorumluluk, tek fonksiyon demek değildir: `average`, `highest`, `lowest` aynı nedenle değişir ve birlikte durur.
+~~~run 15
+class GradeCalculator {                 // iş: not hesabı
+public:
+    int average(const std::vector<int>& grades) const {
+        int sum = 0, count = 0;
+        for (int g : grades) { sum += g; ++count; }
+        return count == 0 ? 0 : sum / count;
+    }
+};
+class ReportText {                      // iş: metin düzeni
+public:
+    std::string format(const std::string& name, int avg) const {
+        return name + ": " + std::to_string(avg);
+    }
+};
+class ReportFile {                      // iş: saklama
+public:
+    void save(const std::string& text) const { std::cout << "[file] " << text; }
+};
+
+int main() {
+    GradeCalculator calc;
+    ReportText formatter;
+    ReportFile file;
+    file.save(formatter.format("Ayse", calc.average({80, 90, 85})));
+}
+~~~
+> [file] Ayse: 85
+? `average()`, `highest()` ve `lowest()` aynı sınıfta kalmalı mı?
+* Evet; üçü de not hesabıdır ve aynı nedenle değişir
+- Hayır; her fonksiyona bir sınıf gerekir
+- Hayır; üçü de static olmalıdır
+- Evet; ama ayrıca e-posta fonksiyonu da eklenmelidir
+! Birlikte değişeni birlikte tut, farklı nedenlerle değişeni ayır.
+
+# 13.3
+**Open/Closed Principle**: genişlemeye açık, değişikliğe kapalı. Yeni davranış, çalışan eski kodu düzenleyerek değil **yeni sınıf** ekleyerek gelmelidir. Interface'i değişen noktaya (variation point) koy.
+- "Kapalı" hiç dokunmamak değildir: hata düzeltirken veya gereksinim değişince eski kod düzenlenir.
+- İkinci sürümü olmayan ve gelmeyecek bir şey için interface yazma.
+~~~run 24
+struct Report { std::string student; int average; };
+class Formatter {                                   // değişen nokta
+public:
+    virtual ~Formatter() = default;
+    virtual std::string format(const Report& r) const = 0;
+};
+class TextFormatter : public Formatter {
+public:
+    std::string format(const Report& r) const override {
+        return r.student + ": " + std::to_string(r.average);
+    }
+};
+class CsvFormatter : public Formatter {             // yeni biçim = yeni sınıf
+public:
+    std::string format(const Report& r) const override {
+        return r.student + "," + std::to_string(r.average);
+    }
+};
+void printReport(const Formatter& f, const Report& r) {   // hiç değişmez
+    std::cout << f.format(r) << "\n";
+}
+
+int main() {
+    Report r{"Ayse", 85};
+    printReport(TextFormatter{}, r);
+    printReport(CsvFormatter{}, r);
+}
+~~~
+> Ayse: 85
+> Ayse,85
+? CSV biçimi eklenirken `printReport` neden değişmedi?
+* Yalnızca Formatter interface'ini biliyor
+- CSV ile Text aynı sınıftır
+- `printReport` bir template'tir
+- `format` virtual değildir
+! Doğru `format()` sürümünü dynamic binding seçer.
+
+# 13.4
+LSP: base için yazılan kod, her derived ile sürprizsiz ve **doğru** çalışmalıdır. Derlenmesi yetmez.
+Ünlü tuzak: matematikte her kare bir dikdörtgendir. Kodda ise `Rectangle::setWidth` "yalnızca genişliği değiştiririm" sözünü verir. `Square` kenarları eşit tutmak için yüksekliği de değiştirir ve sözü bozar.
+Çözüm: base yalnızca **herkesin** tutabileceği sözü versin (`Shape::area()`). Bazılarının yapabildiği işi ayrı bir interface'e koy (`Flyer`).
+- Derived daha fazlasını kabul edebilir veya verebilir. Daha fazlasını şart koşamaz, daha azını veremez, işi reddedemez.
+- Base'in sözünü test olarak yaz ve her derived'ı ondan geçir.
+~~~run 29
+class Rectangle {
+public:
+    virtual ~Rectangle() = default;
+    virtual void setWidth(int w)  { width_ = w; }
+    virtual void setHeight(int h) { height_ = h; }
+    int area() const { return width_ * height_; }
+private:
+    int width_ = 0;
+    int height_ = 0;
+};
+class Square : public Rectangle {
+public:
+    void setWidth(int w) override  { Rectangle::setWidth(w); Rectangle::setHeight(w); }
+    void setHeight(int h) override { Rectangle::setWidth(h); Rectangle::setHeight(h); }
+};
+void stretch(Rectangle& r) {
+    r.setWidth(5);
+    r.setHeight(4);
+    std::cout << "expected 20, got " << r.area() << "\n";
+}
+
+int main() {
+    Rectangle rect;
+    Square sq;
+    stretch(rect);
+    stretch(sq);
+}
+~~~
+> expected 20, got 20
+> expected 20, got 16
+? Square örneğinde asıl sorun nedir?
+* `setHeight`, Rectangle'ın sözünü bozup genişliği de değiştirir
+- Square derlenmez
+- `area()` virtual değildir
+- `stretch` yanlış yazılmıştır
+! Çağıran kod haklıdır; hiyerarşi yanlıştır.
+? Bir derived sınıf hangisini yapabilir?
+* Base'den daha geniş bir girdi aralığı kabul etmek
+- Base'in kabul ettiği bazı girdileri reddetmek
+- Base'in söz verdiğinden azını vermek
+- Base'in "her zaman doğru" dediği kuralı bozmak
+! Daha fazlasını kabul etmek, base'e göre yazılmış hiçbir kodu bozmaz.
+
+# 13.5
+Kodu yeniden kullanmanın iki yolu vardır. Inheritance base'in **bütün** public fonksiyonlarını dışarı açar. Composition ise yalnızca **senin seçtiğini** açar ve parçayı içeride tutar.
+`Stack`, `std::vector`'den türerse `insert` ve `[]` de gelir; "yalnızca tepeden" kuralı bozulabilir. Vector'ü private üye yaparsan kural korunur.
+**Delegation**: nesne işi parçasına yaptırır. `Character::act()`, `movement_->move()` ve `weapon_->attack()` çağırır. Parça çalışırken bile değiştirilebilir ve her kombinasyon için ayrı sınıf gerekmez.
+- Gerçek is-a ve base üzerinden kullanım varsa inheritance, diğer durumlarda composition.
+- Pointer ile kullanılan parça, onu kullanan nesneden uzun yaşamalıdır.
+~~~run 41
+class Movement { public: virtual ~Movement() = default; virtual void move() const = 0; };
+class Walk : public Movement { public: void move() const override { std::cout << "walks\n"; } };
+class Fly  : public Movement { public: void move() const override { std::cout << "flies\n"; } };
+
+class Character {
+public:
+    Character(const std::string& name, const Movement* m) : name_(name), movement_(m) {}
+    void setMovement(const Movement* m) { movement_ = m; }    // parçayı değiştir
+    void act() const {
+        std::cout << name_ << " ";
+        movement_->move();                                    // delegation
+    }
+private:
+    std::string name_;
+    const Movement* movement_;
+};
+
+int main() {
+    Walk walk;
+    Fly fly;
+    Character knight("Knight", &walk);
+    knight.act();
+    knight.setMovement(&fly);
+    knight.act();
+}
+~~~
+> Knight walks
+> Knight flies
+? `class Stack : public std::vector<int>` neden kötü bir seçimdir?
+* `insert` ve `[]` gibi stack kuralını bozan fonksiyonlar da dışarı açılır
+- vector'den türetmek derlenmez
+- Stack yavaşlar
+- `push` yazılamaz
+! Stack bir vector değildir; yalnızca onun kodundan yararlanmak istiyordun.
+? 3 hareket ve 2 silah var. Composition ile kaç küçük parça sınıfı yeter?
+* 5
+- 6
+- 3
+- 12
+! Kombinasyon başına değil, seçenek başına bir sınıf gerekir: 3 + 2. Inheritance ile 3 × 2 = 6 olurdu ve her yeni silah 3 sınıf daha eklerdi.
+
+# 13.6
+`ReportService` dört ilkeyi birleştirir: her sınıfın tek işi vardır (SRP), yeni biçim yeni sınıftır (OCP), her Formatter sözünü tutar (LSP), servis parçalardan kurulur (composition).
+- Servis `GradeCalculator`'ın sahibidir; Formatter ve Store'u ise yalnızca kullanır.
+- Reference ile kullanılan parça servisten uzun yaşamalıdır; geçici nesne verme.
+~~~frag 45
+class ReportService {
+public:
+    ReportService(const Formatter& f, const Store& s) : formatter_(f), store_(s) {}
+    void publish(const std::string& name, const std::vector<int>& g) const {
+        Report r{name, calc_.average(g)};
+        store_.save(formatter_.format(r));      // delegation
+    }
+private:
+    GradeCalculator calc_;                      // sahibi
+    const Formatter& formatter_;                // kullanır
+    const Store& store_;                        // kullanır
+};
+~~~
+? Raporu veritabanına kaydetmek istiyorsun. Ne yaparsın?
+* `Store`'dan türeyen yeni bir sınıf yazarım
+- `ReportService::publish` içine `if` eklerim
+- `Formatter`'a `save` eklerim
+- `GradeCalculator`'ı değiştiririm
+! ReportService yalnızca `Store` interface'ini bildiği için değişmesine gerek yoktur.
+
+# 13.7
+**Interface Segregation Principle**: kimse kullanmadığı fonksiyonlara bağımlı olmaya zorlanmamalıdır. Bütün ekipman için tek interface yazılırsa kılıç iyileştirme, kalkan saldırı fonksiyonu yazmak zorunda kalır. Büyük interface'i küçük ve odaklı olanlara böl.
+- Bir sınıf birden çok küçük interface'i uygulayabilir: `MagicSword` hem silah hem iyileştiricidir.
+- Bu ilke slaytlarda ayrı bölüm olarak değil, RPG örneğinin içinde anlatılıyor.
+~~~run 68
+class Weapon      { public: virtual ~Weapon() = default;      virtual int getDamage() const = 0; };
+class HealingItem { public: virtual ~HealingItem() = default; virtual int getHealingAmount() const = 0; };
+
+class MagicSword : public Weapon, public HealingItem {
+public:
+    int getDamage() const override { return 40; }
+    int getHealingAmount() const override { return 10; }
+};
+
+int main() {
+    MagicSword s;
+    std::cout << s.getDamage() << ' ' << s.getHealingAmount();
+}
+~~~
+> 40 10
+? ISP'ye göre `Sword` için hangisi doğrudur?
+* Yalnızca `Weapon`'ı uygulamalıdır
+- `getHealingAmount()` yazıp 0 döndürmelidir
+- Bütün ekipman interface'ini uygulamalıdır
+- Hiçbir interface kullanmamalıdır
+! Sınıf yalnızca gerçekten ihtiyaç duyduğu davranışları uygular.
+
+# 13.8
+**Dependency Inversion Principle**: üst düzey modül alt düzey modüle bağlı olmamalı; ikisi de bir soyutlamaya bağlı olmalıdır.
+`CombatSystem` doğrudan `CombatLogger` tutarsa mesajı dosyaya yazmak için CombatSystem'i değiştirmek gerekir. Araya `ILogger` interface'i girince ok tersine döner: CombatSystem interface'i bilir, ConsoleLogger ve FileLogger da onu uygular.
+- Slaytlar bunu iki slaytta, yalnızca UML ile anlatıyor. Aşağıdaki C++ kodunu o UML'den ben yazdım; slaytta yok.
+~~~run 70
+class ILogger { public: virtual ~ILogger() = default; virtual void log(const std::string& message) = 0; };
+class ConsoleLogger : public ILogger {
+public:
+    void log(const std::string& message) override { std::cout << message << '\n'; }
+};
+class FileLogger : public ILogger {
+public:
+    void log(const std::string& message) override { std::cout << "[file] " << message << '\n'; }
+};
+class CombatSystem {
+public:
+    CombatSystem(ILogger& logger) : logger_(logger) {}      // soyutlamaya bağlı
+    void attack() { logger_.log("Attack completed!"); }
+private:
+    ILogger& logger_;
+};
+
+int main() {
+    ConsoleLogger console;
+    FileLogger file;
+    CombatSystem(console).attack();
+    CombatSystem(file).attack();
+}
+~~~
+> Attack completed!
+> [file] Attack completed!
+? `CombatSystem` neden `CombatLogger` yerine `ILogger&` tutmalıdır?
+* Mesajın nereye yazıldığı değişince CombatSystem değişmesin diye
+- Reference daha az bellek kullandığı için
+- CombatLogger abstract olduğu için
+- Interface olmadan `log` çağrılamadığı için
+! Savaş sistemi mesajın nasıl ve nerede gösterildiğiyle ilgilenmemelidir.
+? DIP'te üst ve alt düzey modüller neye bağlı olur?
+* Aynı soyutlamaya
+- Birbirlerine
+- Yalnızca alt düzey modüle
+- Hiçbir şeye
+! "Tersine çevirme" buradan gelir: alt düzey sınıf da artık interface'e bağlıdır.
+
+# 13.9
+RPG örneği ilkeleri sırayla uygular. Başta tek `Character` sınıfı sağlığı, silah hasarını ve mesajları yönetir. Kod çalışır, ama üç ekibin isteği aynı sınıfı değiştirir.
+- **SRP**: savaş ve mesaj işleri ayrı sınıflara çıkar.
+- **OCP**: `Weapon` interface'i gelir; Axe eklenince CombatSystem değişmez.
+- **LSP**: `HealingStaff`, hasarı -25 olan bir Weapon olamaz; saldırı can artırır. Ayrı interface: `HealingItem`.
+- **ISP**: `Weapon`, `DefensiveItem`, `HealingItem` ayrılır.
+- **DIP**: `CombatSystem`, `ILogger`'a bağlanır.
+~~~run 58
+class Weapon { public: virtual ~Weapon() = default; virtual int getDamage() const = 0; };
+class Sword : public Weapon { public: int getDamage() const override { return 20; } };
+class Axe   : public Weapon { public: int getDamage() const override { return 30; } };
+
+class Character {
+public:
+    void takeDamage(int d) { health_ -= d; }
+    int health() const { return health_; }
+private:
+    int health_{100};
+};
+class CombatSystem {
+public:
+    void attack(Character& target, const Weapon& weapon) { target.takeDamage(weapon.getDamage()); }
+};
+
+int main() {
+    Character orc;
+    CombatSystem combat;
+    combat.attack(orc, Sword{});
+    combat.attack(orc, Axe{});       // yeni silah, CombatSystem aynı
+    std::cout << orc.health();
+}
+~~~
+> 50
+? `HealingStaff : public Weapon` ve `getDamage()` -25 döndürüyor. Kod derleniyor. Sorun nedir?
+* Weapon'ın davranış sözünü bozar: saldırı hedefin canını artırır
+- `int` negatif olamaz
+- HealingStaff abstract kalır
+- CombatSystem derlenmez
+! Doğru inheritance yalnızca imza değil, davranış uyumu da ister.

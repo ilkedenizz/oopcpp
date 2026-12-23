@@ -1,0 +1,231 @@
+# 6.1
+Fonksiyon, tekrar eden adımları adı olan bir işleme dönüştürür. **Declaration (prototype)** dönüş tipini, adı ve parametreleri duyurur; **definition** gövdeyi de verir. Çağrı derlenmeden önce fonksiyon bildirilmiş olmalıdır.
+- Linker, çağrıyı tanımla birleştirir.
+- inline olmayan bir fonksiyon bir kez tanımlanır.
+~~~run 7
+int add(int a, int b);        // declaration
+
+int main() {
+    int sum{add(3, 4)};       // çağrı geçerli
+    std::cout << sum;
+}
+
+int add(int a, int b) {       // definition
+    return a + b;
+}
+~~~
+> 7
+? Prototype satırı silinirse ne olur?
+* `main` içindeki çağrı derlenmez
+- Program aynı çalışır
+- Yalnızca linker hata verir
+- `add` 0 döndürür
+! Derleyici dosyayı yukarıdan aşağı okur. Çağrıya geldiğinde `add` adını henüz görmemiş olur.
+
+# 6.2
+Büyük programlar dosyalara bölünür: `.h` dosyası fonksiyonun bildirimini, `.cpp` dosyası tanımını taşır. Kullanan dosya yalnızca header'ı include eder.
+- Header arayüzü gösterir, `.cpp` ayrıntıyı saklar.
+~~~frag 8
+// math_utils.h
+int add(int a, int b);
+
+// math_utils.cpp
+int add(int a, int b) {
+    return a + b;
+}
+
+// main.cpp
+#include "math_utils.h"
+int result{add(2, 5)};
+~~~
+? `add`'in gövdesi bu düzende nerede durur?
+* `math_utils.cpp`
+- `math_utils.h`
+- `main.cpp`
+- Her üç dosyada
+! Header yalnızca bildirimi taşır. Tanım bir kez, `.cpp` dosyasında bulunur.
+
+# 6.3
+**Parametre** fonksiyonun içindeki ad, **argüman** çağrıda verilen değerdir. Pass-by-value'da fonksiyon kendi kopyasıyla çalışır; çağıranın değişkeni değişmez. `return` fonksiyonu bitirir ve sonucu geri verir.
+- `void` fonksiyon değer döndürmez; sonucu bir değişkene konamaz.
+- void olmayan fonksiyon, ulaşılabilen her yolda değer döndürmelidir.
+- **Early return** özel durumu başta bitirir ve iç içe koşulları azaltır.
+~~~run 10
+void addOne(int number) {
+    ++number;              // yalnızca kopya değişir
+}
+
+int main() {
+    int value{5};
+    addOne(value);
+    std::cout << value;
+}
+~~~
+> 5
+? Bu kod ne yazdırır?
+~~~ask
+int scale(int number, int factor) {
+    number *= factor;
+    return number;
+}
+int main() {
+    int x{4};
+    int a{scale(x, 2)};
+    std::cout << x << ' ' << a;
+}
+~~~
+* 4 8
+- 8 8
+- 8 4
+- 4 4
+! `number`, `x`'in kopyasıdır. Değişen kopyadır; sonuç `return` ile gelir.
+
+# 6.4
+**Default argument**, sondaki parametreleri isteğe bağlı yapar. Çağıran vermezse varsayılan değer kullanılır.
+- Varsayılanı olan parametrenin sağında zorunlu parametre bulunamaz.
+- Varsayılan bir kez, genellikle declaration'da yazılır.
+~~~frag 16
+void configure(int speed, bool logging = true, int retries = 3);     // geçerli
+void configure(int speed = 10, bool logging, int retries = 3);       // geçersiz
+~~~
+? `void printValue(int value, int width = 6);` için `printValue(42);` ne yapar?
+* `width` 6 olur
+- Derlenmez
+- `width` 0 olur
+- `width` 42 olur
+! Verilmeyen son argümanın yerine varsayılan değer geçer.
+
+# 6.5
+**Overloading**, aynı adı farklı parametre listeleriyle kullanmaktır. Derleyici argüman sayısına ve tipine bakarak derleme anında seçer. Tam eşleşme, dönüşüm gerektirene tercih edilir.
+- Yalnızca dönüş tipi farklıysa overload olmaz; derleme hatasıdır.
+~~~run 18
+void display(int value)    { std::cout << "integer: " << value << '\n'; }
+void display(double value) { std::cout << "decimal: " << value << '\n'; }
+
+int main() {
+    display(7);
+    display(7.5);
+}
+~~~
+> integer: 7
+> decimal: 7.5
+? Hangi çift geçerli bir overload **değildir**?
+* `int convert(double);` ve `double convert(double);`
+- `int convert(int);` ve `int convert(double);`
+- `int area(int);` ve `int area(int, int);`
+- `void show(int);` ve `void show(double);`
+! Parametre listeleri aynıysa derleyici çağrıları ayırt edemez. Dönüş tipi yetmez.
+
+# 6.6
+`int&` parametre, argümanın takma adıdır: fonksiyon çağıranın nesnesini değiştirir. `const T&` ise kopya yapmaz ve değiştirmeye izin vermez; büyük, salt okunur girdiler için uygundur.
+- Küçük girdi veya bağımsız kopya: değer. Değiştirecekse: reference. Büyük ve yalnızca okunacaksa: const reference.
+~~~run 20
+void addOne(int& number) {
+    ++number;
+}
+
+int main() {
+    int value{5};
+    addOne(value);
+    std::cout << value;
+}
+~~~
+> 6
+? Büyük bir vector'ü yalnızca okuyan fonksiyonun parametresi nasıl olmalı?
+* `const std::vector<int>& v`
+- `std::vector<int> v`
+- `std::vector<int>& v`
+- `const std::vector<int> v`
+! const reference kopyayı önler ve değiştirmeyeceğini söz verir.
+
+# 6.7
+Built-in array fonksiyona verilince ilk elemanı gösteren bir pointer gider; uzunluk bilgisi gitmez. Bu yüzden boyutu ayrıca vermek gerekir. Vector ise boyutunu taşır.
+- Yanlış boyut vermek sınır dışı okumadır: undefined behavior.
+~~~run 25
+int sumRaw(const int values[], int size) {
+    int total{0};
+    for (int i{0}; i < size; ++i) { total += values[i]; }
+    return total;
+}
+int sum(const std::vector<int>& values) {
+    int total{0};
+    for (int value : values) { total += value; }
+    return total;
+}
+
+int main() {
+    int data[]{2, 4, 6};
+    std::vector<int> v{2, 4, 6};
+    std::cout << sumRaw(data, 3) << ' ' << sum(v);
+}
+~~~
+> 12 12
+? `sumRaw(data, 5)` (3 elemanlı `data`) için hangisi doğrudur?
+* Array sınırı dışını okur; sonuç tanımsızdır
+- Eksik elemanlar 0 sayılır
+- Derleyici her zaman reddeder
+- Döngü 3'te kendiliğinden durur
+! Fonksiyon gerçek uzunluğu bilmez ve verdiğin sayıya güvenir.
+
+# 6.8
+`inline`, aynı tanımın birden çok translation unit'te bulunmasına izin verir; bu yüzden tanım header'a yazılabilir. Hızlandırma emri değildir. `auto` dönüş tipi, tipi `return` ifadesinden çıkarır.
+- `auto` kullanıyorsan tüm `return`'ler aynı tipi vermelidir.
+- Basit fonksiyonda açık dönüş tipi çoğu zaman daha anlaşılırdır.
+~~~run 27
+inline int square(int value) {
+    return value * value;
+}
+auto multiply(double a, double b) {
+    return a * b;                // double
+}
+
+int main() {
+    std::cout << square(3) << ' ' << multiply(2.5, 4.0);
+}
+~~~
+> 9 10
+? `inline` anahtar kelimesinin dildeki etkisi nedir?
+* Aynı tanımın birden çok dosyada bulunabilmesi
+- Fonksiyonun mutlaka daha hızlı çalışması
+- Fonksiyonun yalnızca bir kez çağrılabilmesi
+- Dönüş tipinin otomatik bulunması
+! Derleyici çağrıyı gövdeyle değiştirip değiştirmeyeceğine kendisi karar verir.
+
+# 6.9
+**Recursion**, fonksiyonun problemi kendisinin daha küçük bir çağrısıyla çözmesidir. İki parçası vardır: durduran **base case** ve problemi küçülten **recursive case**. Her çağrı, küçük çağrının sonucunu bekler.
+`factorial(4)` önce 4, 3, 2, 1 diye iner. Base case'de 1 döner, sonra bekleyen çarpmalar tamamlanır: 1, 2, 6, 24.
+- Her yol, ulaşılabilir bir base case'e yaklaşmalıdır. `return bad(n);` hiç yaklaşmaz.
+- Aynı iş döngüyle de yapılabilir; doğruluğunu daha kolay görebildiğini seç.
+~~~run 29
+int factorial(int n) {
+    if (n <= 1) {
+        return 1;                     // base case
+    }
+    return n * factorial(n - 1);      // recursive case
+}
+
+int main() {
+    std::cout << factorial(4);
+}
+~~~
+> 24
+? Bu kod ne yazdırır?
+~~~ask
+int countdown(int value) {
+    if (value == 0) { return 0; }
+    std::cout << value << ' ';
+    return countdown(value - 1);
+}
+int main() { countdown(3); }
+~~~
+* 3 2 1
+- 3 2 1 0
+- 1 2 3
+- 0
+! Yazdırma, küçük çağrıdan öncedir; bu yüzden büyükten küçüğe gider. 0'da base case yazdırmadan döner.
+? `factorial(4)` hesaplanırken ilk hangi çağrı değer döndürür?
+* `factorial(1)`
+- `factorial(4)`
+- `factorial(3)`
+- Hepsi aynı anda döner
+! Büyük çağrılar küçüğün sonucunu bekler. Dönüş 1, 2, 6, 24 sırasıyla olur.

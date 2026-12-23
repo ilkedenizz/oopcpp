@@ -1,0 +1,553 @@
+# 11.1
+`Dog` ve `Cat` sınıflarının ikisi de `name`, `age`, `eat()` ve `sleep()` içeriyorsa aynı kod iki kez yazılmış olur; hata da iki yerde düzeltilir. **Inheritance** ortak kısmı tek yere (`Animal`) koyar. Türeyen sınıf yalnızca kendine özgü olanı ekler.
+- Cümle testi: "Her X bir Y'dir" doğruysa inheritance uygundur.
+- "Araba bir motordur" yanlıştır; "arabanın motoru var" doğrudur: composition.
+~~~frag 7
+class Dog : public Animal { };        // A Dog is an Animal
+class Car { Engine engine_; };        // A Car has an Engine
+~~~
+? Hangisi inheritance için uygundur?
+* `Circle` ve `Shape`
+- `Car` ve `Engine`
+- `Team` ve `Player`
+- `House` ve `Room`
+! "Bir çember bir şekildir" cümlesi doğrudur. Diğerleri "has-a" ilişkisidir.
+
+# 11.2
+**Base class** genel fikir, **derived class** onun daha özel türüdür. `class Dog : public Animal` satırında `:` "miras alır" demektir. Bir `Dog` nesnesinin içinde eksiksiz bir `Animal` parçası vardır; bu iki değil, tek nesnedir.
+- Derived base'i bilir, base derived'ı bilmez.
+- UML'de içi boş üçgen genel sınıfı gösterir.
+- Base sınıf önceden tam tanımlanmış olmalıdır.
+~~~run 12
+class Animal {
+public:
+    void eat() const   { std::cout << "Eating...\n"; }
+    void sleep() const { std::cout << "Sleeping...\n"; }
+};
+class Dog : public Animal {
+public:
+    void bark() const { std::cout << "Woof!\n"; }
+};
+
+int main() {
+    Dog rex;
+    rex.eat();        // Animal'dan geldi
+    rex.sleep();      // Animal'dan geldi
+    rex.bark();       // Dog'un kendisi
+}
+~~~
+> Eating...
+> Sleeping...
+> Woof!
+? `Animal`'ın private üyeleri `Dog` nesnesinin içinde var mıdır?
+* Evet, ama Dog onlara doğrudan erişemez
+- Hayır, private üyeler miras alınmaz
+- Evet ve Dog doğrudan kullanır
+- Yalnızca Dog da onları bildirirse
+! Nesnenin Animal parçası eksiksizdir. Erişim ise ayrı bir konudur.
+
+# 11.3
+`protected`, derived sınıflara açık, dışarıya kapalıdır. `private` derived'a bile kapalıdır. İki noktadan sonraki kelime **inheritance mode**'dur: `public` seçilirse base'in public üyeleri public kalır ve is-a ilişkisi korunur.
+- `class Dog : Animal` yazarsan mod **private** olur; `public`'i hep açıkça yaz.
+~~~run 16
+class Animal {
+public:
+    std::string getName() const { return name_; }
+protected:
+    int age_ = 3;
+private:
+    std::string name_ = "Rex";
+};
+class Dog : public Animal {
+public:
+    void describe() const {
+        std::cout << getName() << " is " << age_ << " years old";
+        // name_ = "Max";      // derlenmez: private
+    }
+};
+
+int main() {
+    Dog d;
+    d.describe();
+    // d.age_ = 5;             // derlenmez: protected
+}
+~~~
+> Rex is 3 years old
+? `class Dog : Animal { };` yazılırsa ne olur?
+* Private inheritance olur; dışarısı için is-a ilişkisi kurulmaz
+- Public inheritance olur
+- Derlenmez
+- Protected inheritance olur
+! `class` için varsayılan mod private'tır.
+
+# 11.4
+Kurulum **base'den derived'a**, yıkım tam tersi sırada ilerler. Derived constructor, base parçasını initializer list'te kurar: `: Animal(name), breed_(breed)`.
+- Base'in default constructor'ı yoksa ve onu çağırmayı unutursan derleme hatası alırsın.
+~~~run 20
+class Animal {
+public:
+    Animal(const std::string& name) : name_(name) { std::cout << "Animal(" << name_ << ")\n"; }
+    ~Animal() { std::cout << "~Animal\n"; }
+private:
+    std::string name_;
+};
+class Dog : public Animal {
+public:
+    Dog(const std::string& name, const std::string& breed)
+        : Animal(name), breed_(breed) { std::cout << "Dog(" << breed_ << ")\n"; }
+    ~Dog() { std::cout << "~Dog\n"; }
+private:
+    std::string breed_;
+};
+
+int main() {
+    Dog d("Rex", "Labrador");
+}
+~~~
+> Animal(Rex)
+> Dog(Labrador)
+> ~Dog
+> ~Animal
+? `Dog d;` oluşup yok olurken sıra nedir?
+* Animal(), Dog(), ~Dog(), ~Animal()
+- Dog(), Animal(), ~Animal(), ~Dog()
+- Animal(), Dog(), ~Animal(), ~Dog()
+- Dog(), Animal(), ~Dog(), ~Animal()
+! Dog, Animal'ın üzerine kurulur; en son kurulan ilk yıkılır.
+
+# 11.5
+Derived sınıf base'deki fonksiyonu aynı adla yeniden yazabilir. `virtual` yoksa buna **hiding** denir. Base sürümünü içeriden `Animal::describe()` ile çağırıp üzerine ekleyebilirsin.
+- `Animal::` yazmazsan fonksiyon kendini sonsuza kadar çağırır.
+- `virtual` yokken `Animal&` üzerinden yapılan çağrı, nesne Dog olsa bile Animal sürümünü çalıştırır.
+~~~run 24
+class Animal {
+public:
+    void speak() const { std::cout << "...\n"; }
+};
+class Dog : public Animal {
+public:
+    void speak() const { std::cout << "Woof!\n"; }
+};
+
+int main() {
+    Dog d;
+    Animal& ref = d;
+    d.speak();
+    ref.speak();       // sürpriz: Animal sürümü
+}
+~~~
+> Woof!
+> ...
+? Yukarıda `ref.speak()` neden `...` yazdırır?
+* `virtual` yok; seçimi bildirilen tip (`Animal&`) yapar
+- `ref`, d'nin Animal kopyasıdır
+- Dog'un `speak`'i private'tır
+- `ref` null'dır
+! Virtual olmayınca derleyici nesneye değil, bildirilen tipe bakar.
+
+# 11.6
+**`virtual`**: "çalışma anında gerçek nesnenin sürümünü kullan." Böylece `Animal&` alan tek bir fonksiyon bütün hayvanlarla doğru çalışır.
+**`override`**: derleyiciden, gerçekten bir virtual fonksiyonu değiştirdiğini denetlemesini ister. İmzada ad, parametreler ve sondaki `const` aynı olmalıdır. Biri tutmazsa override değil **yeni bir fonksiyon** oluşur; `override` yazmadıysan derleyici susar ve hata gizli kalır.
+- `final` (isteğe bağlı): bundan sonra kimse override edemez.
+- Derived'daki sürüm, `virtual` yazmasan da virtual kalır.
+~~~run 29
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "...\n"; }
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Woof!\n"; }
+};
+class Cat : public Animal {
+public:
+    void speak() const override { std::cout << "Meow!\n"; }
+};
+void makeItSpeak(const Animal& a) { a.speak(); }
+
+int main() {
+    Dog d;
+    Cat c;
+    makeItSpeak(d);
+    makeItSpeak(c);
+}
+~~~
+> Woof!
+> Meow!
+? Bu kod ne yazdırır? (Dog'daki imzaya dikkat et)
+~~~ask
+class Animal {
+public:
+    virtual void speak() const { std::cout << "..."; }
+};
+class Dog : public Animal {
+public:
+    void speak() { std::cout << "Woof!"; }
+};
+
+int main() {
+    Dog d;
+    Animal& ref = d;
+    ref.speak();
+}
+~~~
+* ...
+- Woof!
+- ...Woof!
+- Derlenmez
+! Dog'daki `speak()` const değil; imza farklı olduğu için override etmez. `override` yazılsaydı derleyici bunu hata olarak gösterirdi.
+? `override` yazmanın asıl yararı nedir?
+* İmza uyuşmazlığı derleme hatasına dönüşür
+- Fonksiyonu virtual yapan tek yoldur
+- Çağrıyı hızlandırır
+- Base sürümünü otomatik çağırır
+! Gizli bir hata yerine açık bir derleyici mesajı alırsın.
+
+# 11.7
+Türemiş bir nesneyi **base pointer** ile siliyorsan base'in destructor'ı virtual olmalıdır. Değilse undefined behavior oluşur; genellikle yalnızca `~Animal` çalışır ve Dog'un ayırdığı bellek sızar.
+Derleyici bunu hata saymaz; kod derlenir ve çoğu zaman sorunsuz görünür. Tehlikesi de budur.
+- Kural: base pointer üzerinden silinecek sınıfa `virtual ~Base() = default;` yaz.
+~~~run 30
+class Animal {
+public:
+    virtual ~Animal() { std::cout << "~Animal\n"; }
+};
+class Dog : public Animal {
+public:
+    Dog() { data_ = new int[100]; }
+    ~Dog() override { delete[] data_; std::cout << "~Dog\n"; }
+private:
+    int* data_;
+};
+
+int main() {
+    Animal* p = new Dog;
+    delete p;
+}
+~~~
+> ~Dog
+> ~Animal
+? `Animal`'ın destructor'ı virtual değilken `Animal* p = new Dog; delete p;` ne yapar?
+* Undefined behavior; genellikle `~Dog` atlanır ve sızıntı olur
+- Her iki destructor da doğru çalışır
+- Derleme hatası verir
+- Yalnızca `~Dog` çalışır
+! Base pointer'dan doğru destructor'a ulaşmak için `virtual` gerekir.
+? Virtual destructor varken `delete p;` hangi sırayla yıkar?
+* Önce `~Dog`, sonra `~Animal`
+- Önce `~Animal`, sonra `~Dog`
+- Yalnızca `~Dog`
+- Yalnızca `~Animal`
+! Yıkım, kurulumun tersidir: derived'dan base'e.
+
+# 11.8
+Bazı fonksiyonların genel bir karşılığı yoktur: "şeklin alanı" için tek formül yazılamaz. **Pure virtual function** (`= 0`) gövdeyi derived sınıflara bırakır. En az bir tane içeren sınıf **abstract**'tır ve nesnesi oluşturulamaz.
+- Hepsini override eden sınıf **concrete** olur; birini unutan da abstract kalır.
+- Abstract sınıfın normal fonksiyonları ve verisi olabilir; `Shape&` ve `Shape*` kullanılabilir.
+~~~run 34
+class Shape {
+public:
+    virtual ~Shape() = default;
+    virtual double area() const = 0;
+    virtual std::string name() const = 0;
+    void describe() const { std::cout << name() << " area = " << area() << "\n"; }
+};
+class Circle : public Shape {
+public:
+    Circle(double r) : r_(r) {}
+    double area() const override { return 3.14159 * r_ * r_; }
+    std::string name() const override { return "Circle"; }
+private:
+    double r_;
+};
+
+int main() {
+    // Shape s;           // derlenmez: abstract
+    Circle c(1.0);
+    Shape& s = c;
+    s.describe();
+}
+~~~
+> Circle area = 3.14159
+? `Circle`, `name()` fonksiyonunu yazmayı unutursa ne olur?
+* Circle da abstract olur ve nesnesi oluşturulamaz
+- `name()` boş metin döndürür
+- Yalnızca `name()` çağrılınca hata verir
+- Shape'in nesnesi oluşturulabilir hâle gelir
+! Tutulmamış tek bir söz bile sınıfı abstract bırakır.
+
+# 11.9
+**Interface**, yalnızca söz içeren sınıftır: bütün fonksiyonlar pure virtual, veri yok, virtual destructor var. C++'ta `interface` kelimesi yoktur; bu bir gelenektir. Bir sınıf birkaç interface'i birden uygulayabilir.
+- Abstract class "neyi paylaşıyoruz", interface "ne yapabiliyoruz" der.
+- UML'de gerçekleştirme (realization): kesikli çizgi ve içi boş üçgen.
+~~~run 40
+class Printable {
+public:
+    virtual ~Printable() = default;
+    virtual void print() const = 0;
+};
+class Savable {
+public:
+    virtual ~Savable() = default;
+    virtual void save() const = 0;
+};
+class Report : public Printable, public Savable {
+public:
+    void print() const override { std::cout << "print report\n"; }
+    void save() const override  { std::cout << "save report\n"; }
+};
+void printTwice(const Printable& item) { item.print(); item.print(); }
+
+int main() {
+    Report r;
+    printTwice(r);
+    r.save();
+}
+~~~
+> print report
+> print report
+> save report
+? Hangisi interface'te **bulunmaz**?
+* Veri üyeleri
+- Pure virtual fonksiyonlar
+- Virtual destructor
+- Bir rolü anlatan ad
+! Interface yalnızca ne yapılacağını söyler; ortak veri ve kod abstract class'a uygundur.
+
+# 11.10
+Kalıtımın dört biçimi vardır: **single** (bir base, bir derived), **multilevel** (base'in de base'i var), **hierarchical** (bir base, çok derived) ve **multiple** (bir derived, birkaç base).
+- Multiple inheritance'ta her base için `public`'i ayrı yaz; yazmazsan private olur.
+~~~frag 6
+class Dog : public Animal { };                         // single
+class GuideDog : public Dog { };                       // multilevel
+class Cat : public Animal { };                         // hierarchical
+class Cow : public Animal { };                         //   (ortak base)
+class Smartphone : public Phone, public Camera { };    // multiple
+~~~
+? `Animal`, `Dog`, `GuideDog` zinciri hangi türdür?
+* Multilevel
+- Multiple
+- Hierarchical
+- Single
+! Her sınıf bir üsttekinden türer: base'in de bir base'i vardır.
+
+# 11.11
+Multilevel zincirde nesne, üstündeki **her** sınıftan bir parça taşır. Her constructor yalnızca **doğrudan base**'ini kurar; büyük ataya atlayamaz. Çağrılar aşağıdan yukarı gider, gövdeler yukarıdan aşağı yazdırır.
+- İstisna virtual base'lerdir (11.15).
+~~~run 10
+class Animal {
+public:
+    Animal(const std::string& name) : name_(name) { std::cout << "Animal(" << name_ << ")\n"; }
+    ~Animal() { std::cout << "~Animal\n"; }
+private:
+    std::string name_;
+};
+class Dog : public Animal {
+public:
+    Dog(const std::string& name) : Animal(name) { std::cout << "Dog\n"; }
+    ~Dog() { std::cout << "~Dog\n"; }
+};
+class GuideDog : public Dog {
+public:
+    GuideDog(const std::string& name) : Dog(name) { std::cout << "GuideDog\n"; }
+    ~GuideDog() { std::cout << "~GuideDog\n"; }
+};
+
+int main() {
+    GuideDog rex("Rex");
+}
+~~~
+> Animal(Rex)
+> Dog
+> GuideDog
+> ~GuideDog
+> ~Dog
+> ~Animal
+? `GuideDog(const std::string& n) : Animal(n) { }` neden derlenmez?
+* Animal, GuideDog'un doğrudan base'i değildir
+- Animal private'tır
+- Initializer list'te base yazılamaz
+- GuideDog'un üyesi yoktur
+! GuideDog yalnızca Dog'u kurar. Animal'ı kurmak Dog'un işidir.
+
+# 11.12
+Multiple inheritance'ta nesne her base'den bir parça taşır. Kurulum sırasını **base listesi** belirler (`: public Phone, public Camera`); initializer list'teki sıra dikkate alınmaz. Yıkım tam tersidir.
+- Karışıklığı önlemek için initializer list'i de aynı sırayla yaz.
+~~~run 16
+class Phone {
+public:
+    Phone(const std::string& number) { std::cout << "Phone(" << number << ")\n"; }
+};
+class Camera {
+public:
+    Camera(int megapixels) { std::cout << "Camera(" << megapixels << " MP)\n"; }
+};
+class Smartphone : public Phone, public Camera {      // sırayı bu satır belirler
+public:
+    Smartphone() : Phone("555-0101"), Camera(48) { std::cout << "Smartphone()\n"; }
+};
+
+int main() {
+    Smartphone s;
+}
+~~~
+> Phone(555-0101)
+> Camera(48 MP)
+> Smartphone()
+? Bu kod ne yazdırır?
+~~~ask
+class A { public: A() { std::cout << "A "; } };
+class B : public A { public: B() { std::cout << "B "; } };
+class C { public: C() { std::cout << "C "; } };
+class D : public C, public B { public: D() { std::cout << "D "; } };
+
+int main() { D d; }
+~~~
+* C A B D
+- A B C D
+- D C B A
+- C B A D
+! Base listesinde önce C, sonra B var. B kurulmadan önce kendi base'i A kurulur.
+
+# 11.13
+İki base'de aynı adlı fonksiyon varsa `s.turnOn()` **belirsizdir** ve derlenmez. Derleyici tahmin etmez.
+- Çözüm 1: base'i söyle: `s.Phone::turnOn();`
+- Çözüm 2 (daha iyi): derived sınıfta tek bir `turnOn()` yaz; böylece sorunu her kullanan değil, sınıf bir kez çözer.
+~~~run 20
+class Phone  { public: void turnOn() const { std::cout << "Phone on\n"; } };
+class Camera { public: void turnOn() const { std::cout << "Camera on\n"; } };
+class Smartphone : public Phone, public Camera {
+public:
+    void turnOn() const {
+        std::cout << "Smartphone starting...\n";
+        Phone::turnOn();
+        Camera::turnOn();
+    }
+};
+
+int main() {
+    Smartphone s;
+    s.turnOn();
+}
+~~~
+> Smartphone starting...
+> Phone on
+> Camera on
+? Smartphone kendi `turnOn()`'unu yazmasaydı `s.turnOn();` ne yapardı?
+* Derleme hatası: belirsiz çağrı
+- Phone'unki çalışırdı, çünkü listede ilk
+- İkisi de sırayla çalışırdı
+- Hiçbir şey yapmazdı
+! Base listesindeki sıra kurulumu belirler, ad seçimini değil.
+
+# 11.14
+`Student` ve `Faculty`, `Person`'dan; `TA` ise ikisinden türerse şekil elmasa benzer. Student'ın içinde bir Person parçası, Faculty'nin içinde bir Person parçası vardır. TA ikisini de aldığı için **iki Person** taşır.
+Sonuç: Person constructor'ı iki kez çalışır, `ta.name()` belirsizdir ve bir kopyayı değiştirince öteki eski kalır. Tek kişinin iki farklı adı olur.
+- `Person& p = ta;` da belirsiz olduğu için derlenmez.
+~~~run 24
+class Person {
+public:
+    Person(const std::string& name) : name_(name) {}
+    std::string name() const { return name_; }
+    void setName(const std::string& n) { name_ = n; }
+private:
+    std::string name_;
+};
+class Student : public Person { public: Student(const std::string& n) : Person(n) {} };
+class Faculty : public Person { public: Faculty(const std::string& n) : Person(n) {} };
+class TA : public Student, public Faculty {
+public:
+    TA(const std::string& n) : Student(n), Faculty(n) {}
+};
+
+int main() {
+    TA ta("Zeynep");
+    // ta.name();                       // derlenmez: hangi Person?
+    ta.Student::setName("Zeynep Y.");   // tek kopya değişir
+    std::cout << ta.Student::name() << '\n' << ta.Faculty::name();
+}
+~~~
+> Zeynep Y.
+> Zeynep
+? Virtual inheritance olmadan bir TA nesnesinde kaç Person parçası vardır?
+* İki
+- Bir
+- Sıfır
+- Üç
+! Biri Student'tan, biri Faculty'den gelir.
+? `ta.name()` neden derlenmez?
+* Hangi Person parçasının `name()`'i olduğu belirsizdir
+- `name()` private'tır
+- TA'nın adı yoktur
+- `name()` virtual değildir
+! `ta.Student::name()` yazmak belirsizliği kaldırır, ama verinin iki kopya olması sorununu çözmez.
+
+# 11.15
+**Virtual inheritance**, elmasta tek bir ortak base parçası sağlar. `virtual`'ı ortadaki **her** sınıfa yaz: `class Student : virtual public Person`.
+Yeni kural: ortak base'i ara sınıflar değil, **oluşturulan nesnenin sınıfı** (most-derived class, burada TA) kurar. Student ve Faculty'nin `Person(n)` çağrıları TA içinde yok sayılır. TA `Person(n)` çağırmazsa Person'ın default constructor'ı çalışır; o da yoksa kod derlenmez.
+- Virtual base en önce kurulur, en son yıkılır.
+- Virtual fonksiyonlarla ilgisi yoktur; yalnızca aynı kelimedir.
+~~~run 28
+class Person {
+public:
+    Person(const std::string& name) : name_(name) { std::cout << "Person\n"; }
+    std::string name() const { return name_; }
+    void setName(const std::string& n) { name_ = n; }
+private:
+    std::string name_;
+};
+class Student : virtual public Person { public: Student(const std::string& n) : Person(n) {} };
+class Faculty : virtual public Person { public: Faculty(const std::string& n) : Person(n) {} };
+class TA : public Student, public Faculty {
+public:
+    TA(const std::string& n) : Person(n), Student(n), Faculty(n) {}
+};
+
+int main() {
+    TA ta("Zeynep");
+    ta.setName("Zeynep Y.");
+    std::cout << ta.name() << '\n' << ta.Faculty::name();
+}
+~~~
+> Person
+> Zeynep Y.
+> Zeynep Y.
+? Bu kod ne yazdırır?
+~~~ask
+class X {
+public:
+    X() { std::cout << "X() "; }
+    X(int) { std::cout << "X(int) "; }
+};
+class Y : virtual public X { public: Y() : X(1) { std::cout << "Y "; } };
+class Z : virtual public X { public: Z() : X(2) { std::cout << "Z "; } };
+class W : public Y, public Z { public: W() { std::cout << "W "; } };
+
+int main() { W w; }
+~~~
+* X() Y Z W
+- X(int) Y X(int) Z W
+- X(int) Y Z W
+- Y Z X() W
+! X'i W kurar. W `X(int)` çağırmadığı için default constructor çalışır; Y ve Z'nin çağrıları yok sayılır.
+? `virtual` hangi sınıflara yazılır?
+* Ortak base'e giden ara sınıfların hepsine (Student ve Faculty)
+- Yalnızca TA'ya
+- Yalnızca Person'a
+- Yalnızca Student'a
+! Paylaşmayı ara sınıflar kabul etmelidir.
+
+# 11.16
+Multiple inheritance interface'ler için çok uygundur (`Printable` + `Savable`). İki concrete ve veri taşıyan base'de dikkatli ol; ortak base'inde veri olan elmaslardan kaçınabiliyorsan kaçın. Çoğu zaman composition daha basittir.
+~~~frag 32
+class Smartphone : public Phone {
+    Camera camera_;       // is-a yerine has-a
+};
+~~~
+? Multiple inheritance en rahat ne zaman kullanılır?
+* Base'ler yalnızca interface olduğunda
+- Her iki base de veri taşıdığında
+- Kod tekrarını azaltmak istediğinde
+- Elmas oluştuğunda
+! Interface'lerde veri olmadığı için kopya ve tutarsızlık sorunu çıkmaz.

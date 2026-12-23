@@ -1,0 +1,115 @@
+# 4.1
+**Expression** bir değer üretir (`price * quantity`), **statement** ise tamamlanmış bir komuttur (`total = price * quantity;`). Operatörler aldıkları operand sayısına göre ayrılır: unary bir, binary iki, conditional üç.
+- Normal bir `if` bloğunun kapanan `}` işaretinden sonra `;` gelmez.
+~~~frag 5
+-temperature           // unary: bir operand
+score >= limit         // binary: iki operand
+condition ? a : b      // conditional: üç operand
+~~~
+? `count += 1;` satırı nedir?
+* Statement
+- Declaration
+- Preprocessor directive
+- Return statement
+! `count += 1` bir expression'dır; sondaki `;` onu tamamlanmış bir statement yapar.
+
+# 4.2
+`=` sağdaki değeri var olan nesneye yazar. Initialization ise nesneyi ilk değeriyle yaratır; `int copies = attempts;` satırında `=` olsa da bu bir initialization'dır.
+- `++x` önce artırır, sonra yeni değeri verir. `x++` eski değeri verir, sonra artırır.
+- `total += 5`, `total = total + 5` ile aynı etkiyi yapar.
+- Tek ifadede aynı değişkeni birden çok kez değiştirme.
+~~~run 11
+int x{5};
+int a{++x};     // x = 6, a = 6
+int b{x++};     // b = 6, x = 7
+std::cout << x << ' ' << a << ' ' << b;
+~~~
+> 7 6 6
+? Bu kod ne yazdırır?
+~~~ask
+int x{5};
+int result{x++};
+std::cout << x << ' ' << result;
+~~~
+* 6 5
+- 6 6
+- 5 5
+- 5 6
+! Postfix, artırmadan önceki değeri verir. `result` 5 olur, `x` ise 6'ya çıkar.
+
+# 4.3
+Bölmenin sonucunu operandların tipi belirler: iki `int` bölünürse kesirli kısım atılır. Karışık işlemde `int` önce `double` yapılır. Dönüşümü bilerek yapıyorsan `static_cast` ile görünür kıl.
+- `%` tam sayı bölmesinden kalanı verir.
+- Tam sayıyı sıfıra bölmek undefined behavior'dır.
+~~~run 9
+std::cout << 7 / 2 << ' '
+          << 7.0 / 2.0 << ' '
+          << static_cast<double>(7) / 2 << ' '
+          << 7 % 2;
+~~~
+> 3 3.5 3.5 1
+? Bu kod ne yazdırır?
+~~~ask
+double r = 9 / 2;
+std::cout << r;
+~~~
+* 4
+- 4.5
+- 5
+- Derlenmez
+! Önce `int / int` yapılır ve 4 çıkar. Sonucun `double`'a atanması kaybolan kesri geri getirmez.
+
+# 4.4
+`==` karşılaştırır, `=` atar. `if (score = 85)` derlenir, ama karşılaştırma yapmaz: 85'i atar. Aralık denetimi `&&` ile yazılır; `18 <= age <= 65` C++'ta beklediğin anlama gelmez.
+- Ondalıklı sayılarda tam eşitlik yerine farkın küçük bir toleranstan az olmasına bak.
+~~~run 15
+double value{0.1 + 0.2};
+constexpr double epsilon{1e-9};
+bool exact{value == 0.3};
+bool closeEnough{std::abs(value - 0.3) < epsilon};
+std::cout << std::boolalpha << exact << ' ' << closeEnough;
+~~~
+> false true
+? `if (score = 85)` ne yapar?
+* `score`'a 85 atar ve koşul doğru sayılır
+- Yalnızca `score` 85 ise çalışır
+- Her zaman derleme hatası verir
+- `score`'u değiştirmeden karşılaştırır
+! Atamanın sonucu 85'tir ve sıfırdan farklı değer true sayılır. Karşılaştırma için `==` gerekir.
+
+# 4.5
+`!` tersine çevirir, `&&` ikisi de doğruysa, `||` en az biri doğruysa true verir. **Short-circuit**: `&&` ilk false'ta, `||` ilk true'da durur ve sağ tarafa hiç bakmaz.
+- Bu yüzden `divisor != 0 && total / divisor > limit` güvenlidir.
+~~~run 17
+bool hasTicket{true};
+bool seatAvailable{false};
+std::cout << std::boolalpha
+          << (hasTicket && seatAvailable) << ' '
+          << (!hasTicket || !seatAvailable);
+~~~
+> false true
+? `divisor` 0 iken `divisor != 0 && total / divisor > 2` ifadesinde ne olur?
+* Bölme hiç yapılmaz, sonuç false olur
+- Sıfıra bölme olur
+- Sonuç true olur
+- Derleyici ifadeyi reddeder
+! Sol taraf false olunca `&&` durur. Denetimi sola yazmanın nedeni budur.
+
+# 4.6
+**Precedence** hangi operatörün önce gruplandığını, **associativity** ise aynı öncelikteki operatörlerin hangi yönden gruplandığını belirler. `*` toplamadan önce gelir; aritmetik soldan, atama sağdan gruplanır.
+- Gruplama, parçaların hep soldan sağa değerlendirileceği anlamına gelmez.
+- Emin değilsen parantez yaz.
+~~~run 22
+int score{8};
+score += 3 * 2;                              // 14
+bool passed{score >= 10 && score != 13};
+std::cout << 2 + 3 * 4 << ' ' << 20 / 5 * 2 << ' '
+          << std::boolalpha << passed;
+~~~
+> 14 8 true
+? `20 / 5 * 2` neden 8 eder?
+* Aynı öncelik soldan gruplanır: `(20 / 5) * 2`
+- Çarpma önce yapılır: `20 / (5 * 2)`
+- Tam sayı bölmesi sonucu yuvarlar
+- Sonuç derleyiciye göre değişir
+! `/` ve `*` aynı önceliktedir ve soldan sağa gruplanır. Çarpma önce yapılsaydı sonuç 2 olurdu.

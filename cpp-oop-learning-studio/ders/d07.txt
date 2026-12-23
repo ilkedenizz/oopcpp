@@ -1,0 +1,827 @@
+# 7.1
+= Bellek, uzun bir sokak gibi düşünülebilir. Her değişken bir evde oturur ve her evin bir **adresi** vardır. Bugüne kadar evlere adlarıyla gittik: `score`. Şimdi adresleriyle gitmeyi öğreneceğiz.
+= **Pointer**, içinde bir ev adresi yazan değişkendir. Kendisi de bir evdir, yani onun da adresi vardır; ama içinde oturan şey bir sayı değil, başka bir evin adresidir.
+= İki işlem yeter. `&score`: "score'un adresi ne?" `*p`: "p'de yazan adrese git, orada ne varsa onu kullan." Gitmeye **dereference** denir. O eve gidip bir şeyi değiştirirsen asıl değişken değişmiş olur, çünkü orası onun evidir.
+= Neden böyle bir şeye ihtiyaç var? Bir şeyi kopyalamadan göstermek, sonradan başka bir şeyi göstermek ve ömrünü kendin yönettiğin nesneler kurmak için. Hepsini bu ünitede göreceksin.
+~ Bir kâğıda arkadaşının adresini yazdın. Kâğıt pointer'dır, ev asıl nesnedir. Kâğıdı okumak adresi verir; adrese gidip duvarı boyarsan (`*p = ...`) arkadaşının evi değişir, kâğıttaki yazı değişmez.
+: int score{100} | Asıl ev. İçinde 100 var.
+: int* p{&score} | `int*`: "int gösteren pointer". İçine score'un adresi yazıldı.
+: int copy{*p} | Adrese git, oradaki 100'ü al, yeni bir eve koy. `copy` artık bağımsız.
+: *p = 200 | Adrese git ve oradaki değeri 200 yap. Değişen `score`.
+: std::cout | score 200, *p de 200 (aynı ev), copy hâlâ 100. Son karşılaştırma doğru: p hâlâ score'u gösteriyor.
+h Kâğıttaki adresi mi istiyoruz, o adresteki evin içini mi?
+h Satırın başında bir tip adı (`int`) var. Bu bir bildirim mi, hesap mı?
++ Bu kez hayalî adreslerle bakalım. Diyelim `lamp` 500 numarada duruyor. `p`'nin içinde 500 yazar. `*p = 0` demek "500 numaraya git, oradaki şeyi 0 yap" demektir. Sonra `lamp`'i adıyla sorarsan 0 görürsün, çünkü iki yol da aynı yere çıkar. (500 yalnızca örnek; gerçek adresi sistem seçer.)
+~~~run
+int lamp{1};
+int* p{&lamp};
+std::cout << "once: " << lamp << '\n';
+*p = 0;
+std::cout << "sonra: " << lamp << '\n';
+lamp = 7;
+std::cout << "p ile bakinca: " << *p;
+~~~
+> once: 1
+> sonra: 0
+> p ile bakinca: 7
+@soru Bu kod ne yazdırır?
+~~~
+int a{3};
+int* p{&a};
+*p = *p + 4;
+std::cout << a;
+~~~
+% 7
+! `*p` ve `a` aynı nesnedir: 3 + 4.
+@kod `price`'ı gösteren bir pointer tanımla ve fiyatı **yalnızca pointer üzerinden** 80 yap.
+~~~
+int price{100};
+//? pointer tanımla ve onunla değiştir
+int* p{&price};
+*p = 80;
+//.
+std::cout << price;
+~~~
+r \*\s*\w+\s*=
+> 80
+i Önce `int* p{&price};`, sonra `*p = 80;`
+@kod `a` ve `b`'nin değerlerini yalnızca `pa` ve `pb` pointer'larını kullanarak yer değiştir.
+~~~
+int a{1}, b{2};
+int* pa{&a};
+int* pb{&b};
+//? *pa ve *pb ile değiştir
+int temp{*pa};
+*pa = *pb;
+*pb = temp;
+//.
+std::cout << a << ' ' << b;
+~~~
+r \*pa\s*=
+r \*pb\s*=
+> 2 1
+i 2.1'deki yer değiştirme ile aynı fikir: önce `int temp{*pa};`
+# 7.2
+= Kâğıttaki adresi silip başka bir adres yazabilirsin. Bu, eve hiç dokunmaz. `p = &b;` işte budur: pointer artık başka nesneyi gösterir.
+= `*p = 99;` ise kâğıda dokunmaz, adresteki eve gider. Bu iki satırı ayırt etmek pointer'ların yarısıdır: **başında yıldız varsa ev, yoksa kâğıt değişir.**
+= Kâğıdın fotokopisini çekersen (`int* q{p};`) iki kâğıtta aynı adres yazar. Biri silinip değiştirilirse öteki eskisi gibi kalır.
+~ TV kumandasını başka televizyona çevirmek (`p = &b`), eski televizyonda hiçbir şeyi değiştirmez. Kanal tuşuna basmak (`*p = ...`) ise o an baktığın televizyonu değiştirir.
+: int a{4} | Birinci ev.
+: int b{9} | İkinci ev.
+: int* p{&a} | p, a'yı gösteriyor.
+: int* q{p} | Adres kopyalandı: q da a'yı gösteriyor. Yeni bir int oluşmadı.
+: *p = 6 | a = 6.
+: p = &b | Yıldız yok: yalnızca p yön değiştirdi. q hâlâ a'da.
+: *q = 7 | q a'yı gösteriyor: a = 7.
+: std::cout | a 7, b 9, *p 9 (b), *q 7 (a).
+h İki satıra ayrı bak: hangisinde yıldız var? O satır çalışırken p nereyi gösteriyor?
++ Bir oyunda "seçili karakter" pointer'ı düşün. Seçimi değiştirmek karakterleri değiştirmez, yalnızca kime komut verdiğini değiştirir.
+~~~run
+int knightHp{100};
+int wizardHp{60};
+int* selected{&knightHp};
+*selected -= 10;          // sovalye hasar alir
+selected = &wizardHp;     // secimi degistir
+*selected -= 5;           // buyucu hasar alir
+std::cout << knightHp << ' ' << wizardHp;
+~~~
+> 90 55
+@soru Bu kod ne yazdırır?
+~~~
+int a{1}, b{2};
+int* p{&a};
+int* q{&b};
+q = p;
+*q = 8;
+std::cout << a << b;
+~~~
+% 82
+! `q = p` sonrasında ikisi de a'yı gösterir; b'ye dokunulmaz.
+@kod `p`'yi `b`'ye yönlendir ve sonra pointer üzerinden `b`'yi iki katına çıkar. `a` değişmesin.
+~~~
+int a{5}, b{10};
+int* p{&a};
+//? önce yönlendir, sonra değiştir
+p = &b;
+*p = *p * 2;
+//.
+std::cout << a << ' ' << b;
+~~~
+> 5 20
+i Yıldızsız satır yönlendirir, yıldızlı satır değeri değiştirir.
+@duzelt Amaç `max` pointer'ının büyük sayıyı **göstermesiydi**. Program onun yerine `a`'nın değerini bozuyor. Beklenen çıktı `3 9 9`.
+~~~
+int a{3}, b{9};
+int* max{&a};
+if (b > a) {
+//? değeri değil, yönü değiştir
+//-     *max = b;
+    max = &b;
+//.
+}
+std::cout << a << ' ' << b << ' ' << *max;
+~~~
+> 3 9 9
+i Kâğıt mı değişmeli, ev mi?
+# 7.3
+= Bir pointer'ın içinde her zaman gidilecek bir ev olmayabilir. Üç durum vardır ve üçü birbirine karıştırılır.
+= **Null pointer**: kâğıtta "gidilecek yer yok" yazar. Bilerek yazılmıştır ve sorulabilir: `p == nullptr`. **Wild pointer**: kâğıda hiçbir şey yazılmamıştır, üstünde eski karalamalar vardır. **Dangling pointer**: kâğıtta doğru bir adres vardır, ama o ev yıkılmıştır.
+= En zoru sonuncusudur. Kâğıda bakınca adres gayet düzgün görünür. `p != nullptr` sorusu "kâğıtta bir şey yazıyor mu?" diye sorar, "ev hâlâ duruyor mu?" diye değil.
+= Bir pointer'a gitmeden önce dört şey doğru olmalıdır: başlatılmış, nesne yaşıyor, sınırların içinde, erişim izni var.
+~ Null: davetiye "adres yok" diyor. Wild: davetiyede rastgele rakamlar var. Dangling: adres doğru, ama bina geçen ay yıkılmış.
+: int* p{nullptr} | Bilinçli başlangıç: şimdilik hedef yok.
+: int local{10} | Bloğun içinde yaşayan bir nesne.
+: p = &local | Şu an geçerli.
+: } | Blok bitti: `local` öldü. p'nin içindeki adres silinmedi.
+: // std::cout | p null değil, ama gösterdiği nesne yok. Bu yüzden satır yorumda.
+h Dangling pointer'ın içinde ne yazar: boşluk mu, eski bir adres mi?
+h Başlatılmamış bir değişkenin değeri hakkında 2.2'de ne öğrenmiştin?
++ Güvenli kalıp şudur: pointer'ı hedefinden daha kısa yaşat ve hedef yoksa null yap. Aşağıda `find` bulursa elemanın adresini, bulamazsa `nullptr` veriyor; çağıran da önce soruyor.
+~~~run
+int* find(std::vector<int>& v, int target) {
+    for (int& x : v) {
+        if (x == target) { return &x; }
+    }
+    return nullptr;
+}
+int main() {
+    std::vector<int> v{4, 8, 15};
+    int* p{find(v, 8)};
+    int* q{find(v, 99)};
+    if (p != nullptr) { std::cout << "buldum " << *p << '\n'; }
+    if (q == nullptr) { std::cout << "99 yok"; }
+}
+~~~
+> buldum 8
+> 99 yok
+@soru Yıkılmış bir nesnenin adresini tutan pointer'a ne denir? (İngilizce tek kelime)
+% dangling
+! Null değildir, ama gösterdiği nesne artık yoktur.
+@duzelt Program null pointer'a gidiyor. Gitmeden önce sor; hedef yoksa `hedef yok` yazdır.
+~~~
+int* p{nullptr};
+//? null denetimi ekle
+//- std::cout << *p;
+if (p != nullptr) {
+    std::cout << *p;
+} else {
+    std::cout << "hedef yok";
+}
+//.
+~~~
+> hedef yok
+i `if (p != nullptr) { ... } else { ... }`
+@duzelt `p`, blok bitince ölen bir nesneyi gösteriyor. `x` yeterince uzun yaşayacak şekilde düzelt.
+~~~
+int* p{nullptr};
+//? x daha uzun yaşamalı
+//- {
+//-     int x{10};
+//-     p = &x;
+//- }
+int x{10};
+{
+    p = &x;
+}
+//.
+std::cout << *p;
+~~~
+r (?:^|main\s*\([^)]*\)\s*\{)(?:[^{}]|\{[^{}]*\})*int\s+x\b
+> 10
+i `x`'i bloktan önce tanımla. (Eski hâli şans eseri 10 yazabilir; bu doğru olduğunu göstermez.)
+# 7.4
+= Pointer yalnızca `int` göstermez; bir metni veya koca bir vector'ü de gösterebilir. Gidip üyesini kullanmak için iki iş gerekir: önce adrese git (`*p`), sonra üyesini seç (`.size()`).
+= `(*p).size()` böyle yazılır, ama parantez zahmetlidir. C++ bunun için ok işaretini verir: `p->size()`. "p'nin gösterdiği nesnenin size'ı" diye oku.
+= Parantezi unutursan `*p.size()` önce `p.size()` demek olur. Pointer'ın size'ı yoktur, bu yüzden derlenmez.
+~ Kargo takip numarası: numara (pointer) ile paketi bulur, içindekine bakarsın. Ok işareti "bul ve bak" işlemini tek harekette yapar.
+: std::vector<std::string> names | Asıl liste.
+: auto* p{&names} | Listenin adresi. Tipi derleyici bulur: `std::vector<std::string>*`.
+: (*p).at(0) | Uzun yol: git, sonra seç. Yanındaki `p->at(1)` kısa yol, `p->size()` boyut.
+h Ok işaretinin açılımını yaz: önce ne yapılıyor, sonra ne?
++ Aynı fikri bir metinle yapalım ve pointer üzerinden metni değiştirelim. Asıl nesne değişir, çünkü pointer yalnızca bir yoldur.
+~~~run
+std::string word{"nesne"};
+std::string* p{&word};
+p->push_back('!');
+std::cout << word << ' ' << p->size();
+~~~
+> nesne! 6
+@soru `(*p).length()` ifadesi ok ile nasıl yazılır?
+% p->length()
+! Dereference ve üye seçimi birleşir.
+@kod `p` üzerinden vector'e 30 ekle ve eleman sayısını yine `p` ile yazdır.
+~~~
+std::vector<int> v{10, 20};
+std::vector<int>* p{&v};
+//? p-> kullan
+p->push_back(30);
+std::cout << p->size();
+//.
+~~~
+r p\s*->|\(\s*\*\s*p\s*\)\s*\.
+> 3
+i `p->push_back(...)` ve `p->size()`
+@kod `printAll` fonksiyonu bir vector pointer'ı alsın; null ise `bos`, değilse elemanları yazdırsın.
+~~~
+//? null denetimli fonksiyon
+void printAll(const std::vector<int>* p) {
+    if (p == nullptr) {
+        std::cout << "bos\n";
+        return;
+    }
+    for (int x : *p) { std::cout << x << ' '; }
+}
+//.
+int main() {
+    std::vector<int> v{1, 2, 3};
+    printAll(nullptr);
+    printAll(&v);
+}
+~~~
+> bos
+> 1 2 3
+i Döngüde koleksiyonun kendisi gerekir: `for (int x : *p)`
+# 7.5
+= Bir arkadaşına takma ad koyarsan ikinci bir kişi oluşmaz. **Reference** bir nesnenin takma adıdır. `int& r{a};` dedikten sonra `r` ile `a` aynı şeydir.
+= Pointer'la farkı ne? Pointer bir kâğıttır; adres değişebilir, boş olabilir ve gitmek için `*` gerekir. Reference ise doğrudan nesnenin adıdır: baştan bağlanır, değişmez, boş olmaz, yıldız gerekmez.
+= En sık düşülen tuzak `r = b;` satırıdır. "r artık b'yi göstersin" demek **değildir**. r, a'nın adı olduğuna göre bu satır `a = b;` demektir.
+~ Pointer telefon rehberindeki bir kayıttır; numarayı değiştirebilirsin. Reference lakaptır: "Koca Yusuf" dersen Yusuf'tan söz edersin, lakap başka birine geçmez.
+: int a{10} | Asıl nesne.
+: int b{20} | Başka bir nesne.
+: int& r{a} | r, a'nın ikinci adı.
+: r = b | a = b demektir: a 20 oldu. r hâlâ a.
+: r = 30 | a = 30. b'ye dokunulmadı.
+: std::cout | 30 20.
+h `r` gördüğün her yere `a` yaz ve satırı yeniden oku.
++ Aynı işi iki yoldan yapalım. Reference'lı satır daha temizdir; pointer'lı satırda ise ne olduğunu yıldız gösterir. Adreslerin aynı olması ikinci bir nesne olmadığını kanıtlar.
+~~~run
+int score{5};
+int& r{score};
+int* p{&score};
+r += 1;
+*p += 1;
+std::cout << score << ' ' << (&r == &score);
+~~~
+> 7 1
+@soru Bu kod ne yazdırır?
+~~~
+int x{1}, y{5};
+int& r{x};
+r = y;
+y = 9;
+std::cout << x;
+~~~
+% 5
+! x'e y'nin o anki değeri (5) atandı. Sonradan y'nin değişmesi x'i etkilemez.
+@kod `total` için `t` adlı bir reference tanımla ve onunla 15 ekle.
+~~~
+int total{10};
+//? reference tanımla ve kullan
+int& t{total};
+t += 15;
+//.
+std::cout << total;
+~~~
+r int\s*&\s*t
+> 25
+i `int& t{total};`
+@duzelt Range-based for'da notlar 5 artmalı, ama değişmiyor. Tek karakter ekle.
+~~~
+std::vector<int> grades{60, 70};
+//? kopya yerine asıl eleman
+//- for (int g : grades) {
+for (int& g : grades) {
+//.
+    g += 5;
+}
+std::cout << grades[0] << ' ' << grades[1];
+~~~
+> 65 75
+i `g` her elemanın takma adı olmalı. 7.8'de ayrıntısı var.
+# 7.6
+= 6.3'te gördün: C++ argümanı kopyalar. Pointer verirsen de kopyalar, ama kopyalanan şey **adres**tir. İki kâğıtta aynı adres yazınca ikisi de aynı eve götürür. Bu yüzden fonksiyon `*p` ile senin değişkenini değiştirebilir.
+= Ama fonksiyon kendi kâğıdına başka adres yazarsa (`p = other;`) senin kâğıdın değişmez.
+= Hangisini seçmeli? Nesne kesin varsa reference: yazımı temiz ve boş olamaz. "Belki yoktur" durumu varsa pointer, çünkü `nullptr` "yok" diyebilir. O zaman fonksiyon önce sormalıdır.
+~ Birine evinin adresini yazıp verirsin. Eve gidip lambayı açarsa evin aydınlanır. Kendi kâğıdındaki adresi silerse sende bir şey değişmez.
+: void byValue(int n) | Sayının kopyası. Dışarıya etkisi yok.
+: void byPointer(int* p) | Adresin kopyası gelir.
+: if (p != nullptr) | Önce sorar, sonra gidip artırır. Parantez önemli: `(*p)`.
+: void byReference(int& r) | Takma ad: sormaya gerek yok.
+: int x{10} | Denek.
+: byValue(x) | x hâlâ 10.
+: byPointer(&x) | Adres verildi: x = 11.
+: byReference(x) | x = 12. Çağrıda işaret yok.
+: std::cout | 12.
+h `p`, `selected`'ın kendisi mi, kopyası mı? Değişen kâğıt hangisi?
++ "Belki yoktur" durumu için gerçekçi bir örnek: indirim kuponu olabilir de olmayabilir de. Reference bunu anlatamazdı.
+~~~run
+int finalPrice(int price, const int* coupon) {
+    if (coupon == nullptr) { return price; }
+    return price - *coupon;
+}
+int main() {
+    int coupon{25};
+    std::cout << finalPrice(100, &coupon) << ' ' << finalPrice(100, nullptr);
+}
+~~~
+> 75 100
+@soru Bu kod ne yazdırır?
+~~~
+void f(int* p) { *p = 1; p = nullptr; }
+int main() {
+    int a{9};
+    int* q{&a};
+    f(q);
+    std::cout << a << (q == nullptr);
+}
+~~~
+% 10
+! a, 1 olur. q'nun kendisi değişmez, bu yüzden karşılaştırma 0 (false) yazar.
+@kod Pointer alan `reset` fonksiyonunu yaz: null değilse gösterileni 0 yapsın.
+~~~
+//? reset fonksiyonu
+void reset(int* p) {
+    if (p != nullptr) {
+        *p = 0;
+    }
+}
+//.
+int main() {
+    int a{7};
+    reset(&a);
+    reset(nullptr);
+    std::cout << a;
+}
+~~~
+r nullptr|if\s*\(\s*p\s*\)
+> 0
+i Önce null denetimi, sonra `*p = 0;`
+@kod Bir vector'ün en küçük ve en büyüğünü tek çağrıda bul: sonuçları reference parametrelerle dışarı ver.
+~~~
+//? const vector&, int& min, int& max
+void minMax(const std::vector<int>& v, int& min, int& max) {
+    min = v.at(0);
+    max = v.at(0);
+    for (int x : v) {
+        if (x < min) { min = x; }
+        if (x > max) { max = x; }
+    }
+}
+//.
+int main() {
+    int low{}, high{};
+    minMax({5, 2, 9, 4}, low, high);
+    std::cout << low << ' ' << high;
+}
+~~~
+> 2 9
+i `return` tek değer verir. İki sonucu `int& min, int& max` ile çağıranın değişkenlerine yaz.
+# 7.7
+= Pointer'da değişebilecek **iki** şey vardı: ev (`*p = ...`) ve kâğıt (`p = ...`). `const` bunlardan birini, ötekini ya da ikisini kilitler. Bütün mesele kilidin hangisine takıldığıdır.
+= Yıldızı bir duvar gibi düşün. `const` duvarın **solundaysa** eve bakar: ev kilitli. **Sağındaysa** pointer'a bakar: kâğıt kilitli.
+= Okurken addan başla ve sola yürü. `int* const p`: "p, const bir pointer'dır, int gösterir." `const int* p`: "p bir pointer'dır, const int gösterir."
+= Bir incelik: `const int* p` evi herkes için dondurmaz. "Ben bu kâğıtla gidersem yalnızca bakarım" demektir. Evin sahibi kendi adıyla değiştirebilir.
+~ `const int*`: müze bileti. İstediğin salona gidersin, ama eserlere dokunamazsın. `int* const`: tek odanın anahtarı. Başka odaya gidemezsin, ama o odada istediğini yaparsın.
+: int high{100} | Birinci nesne.
+: int low{40} | İkinci nesne.
+: const int* p | Yıldızın solunda const: ev kilitli (p için). `*p = 90` derlenmez.
+: high = 90 | Sahibi değiştirebilir.
+: std::cout << *p | p bakınca 90 görür.
+: p = &low | Kâğıt serbest: yön değişti.
+: std::cout << *p | 40.
+: int* const q | Yıldızın sağında const: kâğıt kilitli. Baştan bağlanmak zorunda.
+: *q = 5 | Ev serbest: high = 5.
+: std::cout << high | 5.
+h Yıldızı duvar say. const hangi tarafta? Kilitli olan ev mi, kâğıt mı?
+h "Hep aynı nesne" kâğıdın, "değeri değişebilsin" evin durumudur. Kilit hangisine takılmalı?
++ Fonksiyonlarda en çok ilk biçimi göreceksin: "Adresi ver, ama değerini değiştirmeyeceğim." Böylece çağıran içi rahat eder ve derleyici sözü denetler.
+~~~run
+int sum(const int* p, int count) {
+    int total{0};
+    for (int i{0}; i < count; ++i) {
+        total += *p;
+        // *p = 0;     // derlenmez: söz verdik
+        ++p;           // kağıt serbest, sonraki elemana geç
+    }
+    return total;
+}
+int main() {
+    int a[]{1, 2, 3};
+    std::cout << sum(a, 3);
+}
+~~~
+> 6
+@soru `int* const p{&x};` için hangisi derlenir: `p = &y;` mi, `*p = 3;` mü? Derleneni yaz.
+% *p = 3;
+! const yıldızın sağında: pointer kilitli, hedef serbest.
+@kod Yalnızca okuyan bir pointer ile iki değişkeni sırayla yazdır. Pointer hedefi değiştiremesin, ama yön değiştirebilsin.
+~~~
+int a{1}, b{2};
+//? uygun const pointer tanımla
+const int* p{&a};
+//.
+std::cout << *p;
+p = &b;
+std::cout << *p;
+~~~
+r const\s+int\s*\*\s*p|int\s+const\s*\*\s*p
+> 12
+i Kilit evde olmalı: const, yıldızın solunda.
+@duzelt `fixed` hep `a`'yı göstermeli ama değerini değiştirebilmeli. Şu an const yanlış yerde.
+~~~
+int a{1};
+//? const'un yerini değiştir
+//- const int* fixed{&a};
+int* const fixed{&a};
+//.
+*fixed = 50;
+std::cout << a;
+~~~
+r \*\s*const\s+fixed
+> 50
+i Kilit kâğıtta olmalı: const, yıldızın sağında.
+# 7.8
+= Range-based for her turda bir eleman verir. Peki kopyasını mı, kendisini mi? Bunu sen seçersin ve bütün bilgi zaten elinde: `auto` kopya (6.3), `auto&` takma ad (7.5), `const auto&` salt okunur takma ad (6.6).
+= Karar iki soruyla verilir. Elemanı değiştirecek miyim? Evetse `auto&`. Hayırsa, eleman büyük mü? Büyükse `const auto&`, `int` gibi küçükse `auto` yeter.
+~ Fotoğraf albümü: `auto` her fotoğrafın fotokopisini çeker. `auto&` fotoğrafı eline verir. `const auto&` camın arkasından gösterir.
+: std::vector<int> v{1, 2, 3} | Asıl liste.
+: for (auto n : v) | Her eleman kopyalanır; kopya 10'la çarpılır ve atılır.
+: std::cout << v[0] | Liste değişmedi: 1.
+: for (auto& n : v) | Her eleman kendisi olarak gelir.
+: std::cout << v[0] | Şimdi 10.
+h İki soruyu sor: değiştirecek misin? Kopyalamak pahalı mı?
++ İsimlerle deneyelim: önce hepsine selam ekliyoruz (değiştiriyor), sonra yalnızca okuyoruz (değiştirmiyor).
+~~~run
+std::vector<std::string> names{"Ada", "Can"};
+for (auto& name : names) { name = "Sn. " + name; }
+for (const auto& name : names) { std::cout << name << '\n'; }
+~~~
+> Sn. Ada
+> Sn. Can
+@soru Bu kod ne yazdırır?
+~~~
+std::vector<int> v{5, 6};
+for (auto x : v) { x = 0; }
+std::cout << v[0] + v[1];
+~~~
+% 11
+! Yalnızca kopyalar sıfırlandı.
+@kod Vector'deki negatif sayıları 0 yap.
+~~~
+std::vector<int> v{3, -1, 7, -8};
+//? auto& ile gez ve düzelt
+for (auto& x : v) {
+    if (x < 0) { x = 0; }
+}
+//.
+for (const auto& x : v) { std::cout << x << ' '; }
+~~~
+> 3 0 7 0
+i Asıl elemanı değiştirmek için `auto&`.
+@kod En uzun kelimeyi bul. Kelimeleri kopyalamadan gez.
+~~~
+std::vector<std::string> words{"int", "pointer", "class"};
+std::string longest{};
+//? const auto& ile gez
+for (const auto& w : words) {
+    if (w.size() > longest.size()) { longest = w; }
+}
+//.
+std::cout << longest;
+~~~
+r const\s+(auto|(std::)?string)\s*&
+> pointer
+i `w.size()` ile `longest.size()` karşılaştır.
+# 7.9
+= Array'in elemanları bellekte yan yana durur (3.1). O hâlde ilk elemanın adresini biliyorsan ötekileri adımlayarak bulabilirsin. `p + 1` tam olarak budur: **bir sonraki elemanın adresi**.
+= "Bir sonraki" derken bir byte değil, bir eleman kastedilir. `int` 4 byte ise adres 4 artar. Bu hesabı derleyici pointer'ın tipine bakarak yapar; bu yüzden pointer'ın tipi önemlidir.
+= Şimdi köşeli parantezin sırrını görebilirsin: `a[i]` aslında `*(a + i)` demektir. "Baştan i adım git, oradakini al." Index'in 0'dan başlaması da bundandır.
+= Son elemandan bir sonraki adres bir **sınır taşıdır**. "Buraya gelince dur" demek için kullanılır. Orada ev yoktur, gidilmez.
+~ Sıra evler: ilk evin numarasını biliyorsan "iki ev sonrası" diye tarif edersin. Sokağın sonundaki tabela durman gereken yeri gösterir, ama tabelada kimse oturmaz.
+: int scores[] | Yan yana üç int.
+: int* current{scores} | Array adı ilk elemanın adresine dönüştü.
+: int* end{scores + 3} | Üç adım ilerisi: sınır taşı. Yalnızca karşılaştırmak için.
+: while (current != end) | Sınıra gelmediysek sür. Soru, okumadan önce sorulur.
+: std::cout << *current | Bulunduğumuz elemanı yazdır.
+: ++current | Bir eleman ilerle.
+: *(scores + 1) | scores[1] ile aynı: 95. `end - scores` aradaki eleman sayısı: 3.
+h `a` üç elemanlı. Baştan 3 adım gidersen neredesin?
+h Adım bir byte mı, bir eleman mı? Bir int kaç byte?
++ Aynı array'i iki yazımla gezelim. Sonuçların birebir aynı olması `p[i]` ile `*(p + i)`'nin aynı şey olduğunu gösterir. `sizeof` satırı da array ile pointer'ın aynı tip olmadığını gösterir.
+~~~run
+int a[]{10, 20, 30};
+int* p{a};
+for (int i{0}; i < 3; ++i) {
+    std::cout << p[i] << '=' << *(p + i) << ' ';
+}
+std::cout << (sizeof(a) == 3 * sizeof(int));
+~~~
+> 10=10 20=20 30=30 1
+@soru Bu kod ne yazdırır?
+~~~
+int a[]{4, 5, 6, 7};
+int* p{a + 1};
+std::cout << *(p + 2);
+~~~
+% 7
+! p, a[1]'de. İki adım sonrası a[3].
+@kod Array'i yalnızca pointer kullanarak (köşeli parantezsiz) topla.
+~~~
+int a[]{2, 4, 6, 8};
+int sum{0};
+//? pointer ile gez
+for (int* p{a}; p != a + 4; ++p) {
+    sum += *p;
+}
+//.
+std::cout << sum;
+~~~
+r \*\s*p
+> 20
+i Başlangıç `a`, sınır `a + 4`, her turda `++p`.
+@kod `find(begin, end, target)`: aranan değerin adresini ver; yoksa `end`'i döndür.
+~~~
+//? iki pointer arasında ara
+const int* find(const int* begin, const int* end, int target) {
+    while (begin != end) {
+        if (*begin == target) { return begin; }
+        ++begin;
+    }
+    return end;
+}
+//.
+int main() {
+    int a[]{3, 6, 9};
+    std::cout << (find(a, a + 3, 9) - a) << ' ' << (find(a, a + 3, 5) == a + 3);
+}
+~~~
+> 2 1
+i Sınıra ulaşmadan bulursan o anki pointer'ı döndür. İki pointer'ın farkı index verir.
+# 7.10
+= `*p++` kısa ama yoğun bir yazımdır. İki iş vardır: git ve artır. Hangisi artıyor? `++` pointer'a daha sıkı bağlanır, bu yüzden artan **kâğıttır**. Ama `p++` eski değeri verdiği için (4.2) gidilen yer eski adrestir. Özet: "buradakini al, sonra ilerle."
+= `(*p)++` ise parantez sayesinde önce gider, sonra **evdeki değeri** artırır.
+= İki pointer'ı karşılaştırırken de iki ayrı soru vardır. `p == q`: "aynı ev mi?" `*p == *q`: "içlerindeki aynı mı?"
+= `char*` özeldir: yazdırınca adres değil metin çıkar, çünkü C++ onu metnin başlangıcı sayar ve `'\0'` işaretine kadar okur.
+~ İki kişinin aynı kitaptan birer kopyası olabilir: içerik eşit, kitap farklı. Aynı kitabı paylaşıyorlarsa hem kitap hem içerik aynıdır.
+: int a[]{10, 20, 30} | Üç eleman.
+: int* p{a} | İlk elemanda.
+: int x{*p++} | Buradakini al (10), sonra kâğıt ilerler: p artık a[1]'de.
+: int y{(*p)++} | a[1]'e git, değeri al (20), sonra evdeki 21 olur. p kıpırdamaz.
+: std::cout << x | 10, 20 ve değişen a[1]: 21.
+: char name[] | F r a n k ve görünmez bir `\0`.
+: char* c{name} | İlk harfin adresi.
+: std::cout << c | Metnin tamamı. `*c` ise tek harf: F.
+h Eşit yazılmış iki ayrı nesne var. Adresleri aynı olabilir mi? İçerikleri?
++ Emin olmadığın sürece iki adımı ayır. Aşağıdaki iki blok aynı sonucu verir; ikincisini herkes ilk bakışta anlar.
+~~~run
+int a[]{1, 2};
+int* p{a};
+int first{*p++};
+int* q{a};
+int same{*q};
+++q;
+std::cout << first << same << ' ' << *p << *q << ' ' << (p == q);
+~~~
+> 11 22 1
+@soru Bu kod ne yazdırır?
+~~~
+int a[]{5, 9};
+int* p{a};
+(*p)++;
+std::cout << *p << ' ' << a[1];
+~~~
+% 6 9
+! Artan değer: a[0] 6 oldu, p yerinde kaldı.
+@kod Metnin uzunluğunu `'\0'`'a kadar yürüyerek say.
+~~~
+const char* text{"pointer"};
+int length{0};
+//? '\0' gelene kadar ilerle
+while (*text != '\0') {
+    ++length;
+    ++text;
+}
+//.
+std::cout << length;
+~~~
+> 7
+i Bulunduğun harf `'\0'` değilse say ve ilerle.
+@duzelt İki metnin **içeriği** eşit mi diye bakmak istiyoruz; program adresleri karşılaştırıyor.
+~~~
+std::string s1{"oop"}, s2{"oop"};
+std::string* p{&s1};
+std::string* q{&s2};
+//? içeriği karşılaştır
+//- std::cout << (p == q ? "ayni" : "farkli");
+std::cout << (*p == *q ? "ayni" : "farkli");
+//.
+~~~
+> ayni
+i Kâğıtları değil, evlerin içini karşılaştır.
+# 7.11
+= Şimdiye kadar her değişken bloğu bitince kendiliğinden ölüyordu. Bazen nesnenin **sen isteyene kadar** yaşamasını istersin. `new` böyle bir nesne kurar ve sana adresini verir. Bu bölgeye heap (serbest bellek) denir.
+= Karşılığında sorumluluk alırsın: işin bitince `delete` dersin. Kimse senin yerine silmez.
+= Dört klasik hata vardır. Hiç silmemek: **memory leak**. İki kez silmek: **double delete**. Sildikten sonra kullanmak: dangling (7.3). `new[]` ile alıp `delete` ile silmek: eşleşme hatası; array için `delete[]` gerekir.
+= Neden zor? Derleyici bunların hiçbirini yakalamaz. Program çoğu zaman çalışıyor görünür.
+~ Depo kiralamak gibi: `new` depoyu kiralar ve anahtarı verir. `delete` kirayı bitirir. Anahtarı kaybedersen (`p = nullptr` ya da başka adres yazarsan) depo durur, kira işler, ama kapatamazsın: leak.
+: int* p{new int{10}} | Heap'te 10 değerli bir int kurulur; adresi p'ye yazılır. O int'in adı yok, tek yolu p.
+: *p += 5 | Oradaki değer 15.
+: std::cout << *p | 15.
+: delete p | int'in ömrü biter. p'nin içindeki adres silinmez!
+: p = nullptr | Kâğıdı da temizledik; artık yanlışlıkla gidilmez.
+: new double[3]{} | Üç double'lık array, hepsi 0.
+: values[0] = 21.5 | Array gibi kullanılır.
+: std::cout | 21.5 ve 0.
+: delete[] values | Array olduğu için köşeli parantezli.
+h `p = nullptr` evi mi siliyor, kâğıdı mı?
+h İki kâğıtta aynı adres vardı. Ev yıkıldı, yalnızca biri temizlendi. Ötekinde ne yazıyor?
++ Aynı kavramı yaşam süresiyle görelim. `make` fonksiyonunun içindeki pointer fonksiyonla birlikte ölür, ama gösterdiği nesne yaşamaya devam eder. Bu yüzden adresi geri veririz.
+~~~run
+int* make(int value) {
+    int* p{new int{value}};
+    return p;                 // p ölür, nesne yaşar
+}
+int main() {
+    int* gift{make(42)};
+    std::cout << *gift;
+    delete gift;              // sorumluluk bizde
+}
+~~~
+> 42
+@soru `new int[5]` ile alınan bellek hangi komutla silinir? (`p` değişkeni için tam satır)
+% delete[] p;
+! `new[]` için `delete[]`.
+@kod Heap'te 7 değerli bir int kur, 3 ekle, yazdır ve sil.
+~~~
+//? new, kullan, delete
+int* p{new int{7}};
+*p += 3;
+std::cout << *p;
+delete p;
+//.
+~~~
+r new\s+int
+r delete\s+\w+
+> 10
+i Dört adım: kur, değiştir, yazdır, `delete p;`
+@duzelt Bu programda ilk nesne kayboluyor (leak). Yönlendirmeden önce onu sil. Çıktı aynı kalmalı.
+~~~
+int* p{new int{1}};
+std::cout << *p;
+//? önce eskiyi sil
+delete p;
+//.
+p = new int{2};
+std::cout << *p;
+delete p;
+~~~
+r delete\s+p\s*;[\s\S]*new\s+int\s*[({]\s*2
+> 12
+i Yeni adres yazılınca eskisine giden yol kapanır. Ondan önce ne yapmalı?
+# 7.12
+= Fonksiyondan adres döndürmek, birine "şu evde buluşalım" demektir. Tek soru önemlidir: **o ev, fonksiyon bittikten sonra hâlâ duruyor mu?**
+= Üç durum vardır. Çağıranın verdiği bir nesnenin adresi: ev zaten onun, sorun yok. `new` ile kurulan nesne: durur, ama silmek artık çağıranın işidir. Fonksiyonun yerel değişkeni: fonksiyon bitince yıkılır, adresi vermek dangling pointer vermektir.
+= Zorluk şudur: üçünde de dönüş tipi `int*`'tır. Kimin sileceği kodda yazmaz; belge veya yorumla söylemen gerekir.
+~ Yerel değişken otel odasıdır. Çıkış yaptıktan sonra arkadaşına "214 numaraya gel" dersen orada seni bulamaz.
+: int* createArray | Adres döndüren fonksiyon.
+: int* data{new int[count]} | Heap'te kuruldu: fonksiyondan sonra da yaşar.
+: for (std::size_t | Bütün elemanlara başlangıç değeri.
+: data[i] = initial | Array gibi kullanılıyor.
+: return data | Adresin kopyası verilir. data ölür, array yaşar.
+: int* values{createArray(4, 7)} | Artık sorumluluk burada.
+: std::cout | İlk ve son eleman: 7 7.
+: delete[] values | Tam bir kez ve köşeli parantezle.
+: values = nullptr | Kâğıdı temizle.
+h `local` nerede yaşıyor ve ne zaman ölüyor?
+h Array'i kuran fonksiyon bitti ve adresi verdi. Şu an adres kimde?
++ Birinci durum, ödünç almak. Fonksiyon yeni bir şey kurmuyor, sana verdiğin iki nesneden birini işaret ediyor. Bu yüzden silmek de gerekmez.
+~~~run
+int* larger(int* a, int* b) {
+    return *a > *b ? a : b;
+}
+int main() {
+    int x{3}, y{8};
+    int* p{larger(&x, &y)};
+    *p = 0;                    // y degisir
+    std::cout << x << ' ' << y;
+}
+~~~
+> 3 0
+@soru `int* f() { int n{5}; return &n; }` nasıl bir pointer döndürür? (İngilizce tek kelime)
+% dangling
+! `n` fonksiyonla birlikte ölür.
+@duzelt Fonksiyon yerel değişkenin adresini veriyor. `new` ile yaşayan bir nesne döndür; `main` zaten siliyor.
+~~~
+int* makeNumber() {
+//? yaşayan nesne döndür
+//-     int local{42};
+//-     return &local;
+    return new int{42};
+//.
+}
+int main() {
+    int* p{makeNumber()};
+    std::cout << *p;
+    delete p;
+}
+~~~
+r new\s+int
+> 42
+i `return new int{...};`
+@kod `copyArray(src, count)` yeni bir array kurup elemanları kopyalasın. `main` sonucu yazdırıp silsin.
+~~~
+//? copyArray fonksiyonu
+int* copyArray(const int* src, int count) {
+    int* data{new int[count]};
+    for (int i{0}; i < count; ++i) {
+        data[i] = src[i];
+    }
+    return data;
+}
+//.
+int main() {
+    int a[]{1, 2, 3};
+    int* b{copyArray(a, 3)};
+    b[0] = 9;
+    std::cout << a[0] << ' ' << b[0] << b[1] << b[2];
+//? belleği geri ver
+    delete[] b;
+//.
+}
+~~~
+r new\s+int\s*\[
+r delete\s*\[\s*\]\s*b
+> 1 923
+i `new int[count]`, döngüyle kopyala, `return data;`. Sonda `delete[] b;`.
+# 7.13
+= Bellek sınırsız değildir. Çok büyük yer istersen `new` bunu karşılayamayabilir. O zaman null döndürmez; `std::bad_alloc` adlı bir **exception** (hata bildirimi) fırlatır. `catch` bölümü bu bildirimi yakalar.
+= Asıl incelik şudur: `new` ile `delete` arasında bir hata fırlarsa `delete` satırına hiç gelinmez ve bellek sızar. **RAII** bunun çaresidir: kaynağı bir nesneye verirsin, nesne ölürken kendisi bırakır.
+^ `std::vector` kullandığında bu düşünceden zaten yararlanırsın: belleğini kendi destructor'ında bırakır. Slaytlarda RAII için ayrı bir anlatım yok; destructor'ı 9.6'da öğreneceksin.
+~ Kendiliğinden kapanan kapı: içeri giren kapatmayı unutsa da kapı kapanır. RAII kaynağa böyle bir kapı takar.
+: try { | "Burada hata çıkabilir" bölümü.
+: int* data{new int[count]} | Yer yoksa buradan doğrudan catch'e atlanır.
+: delete[] data | Hata çıkmazsa bellek burada bırakılır.
+: catch (const std::bad_alloc& error) | Yalnızca bellek hatasını yakalar.
+: error.what() | Hatanın kısa açıklaması.
+h Null mu döner, yoksa bir hata mı fırlatılır?
++ Fırlatma ve yakalama akışını bellek olmadan görelim. `throw` çalışınca kalan satırlar atlanır ve uygun `catch` bulunur.
+~~~run
+int half(int n) {
+    if (n % 2 != 0) { throw std::invalid_argument{"tek sayi"}; }
+    return n / 2;
+}
+int main() {
+    try {
+        std::cout << half(8) << '\n';
+        std::cout << half(5) << '\n';
+        std::cout << "buraya gelinmez";
+    }
+    catch (const std::invalid_argument& error) {
+        std::cout << "hata: " << error.what();
+    }
+}
+~~~
+> 4
+> hata: tek sayi
+@soru RAII'nin baş harfleri "Resource Acquisition Is ..." diye başlar. Son kelime nedir?
+% Initialization
+! Kaynak, nesne kurulurken alınır ve ölürken bırakılır.
+@kod 5 elemanlı bir array'i `new` ile al, 1'den 5'e doldur, toplamını yazdır ve bırak.
+~~~
+//? new[], doldur, topla, delete[]
+int* data{new int[5]};
+int sum{0};
+for (int i{0}; i < 5; ++i) {
+    data[i] = i + 1;
+    sum += data[i];
+}
+std::cout << sum;
+delete[] data;
+//.
+~~~
+r new\s+int\s*\[
+r delete\s*\[
+> 15
+i Son satır `delete[] data;` olmalı.
+@duzelt Erken `return` yüzünden bellek bırakılmıyor. Belleği kendisi yöneten `std::vector` kullan; fonksiyonun sonucu aynı kalsın.
+~~~
+int firstOrZero(int count) {
+//? new yerine vector
+//-     int* data{new int[count + 1]{7}};
+//-     if (count == 0) { return 0; }
+//-     int result{data[0]};
+//-     delete[] data;
+//-     return result;
+    std::vector<int> data(count + 1);
+    data[0] = 7;
+    if (count == 0) { return 0; }
+    return data[0];
+//.
+}
+int main() {
+    std::cout << firstOrZero(0) << ' ' << firstOrZero(3);
+}
+~~~
+r vector\s*<
+> 0 7
+i `std::vector<int> data(count + 1);` fonksiyon nereden çıkarsa çıksın belleğini bırakır.

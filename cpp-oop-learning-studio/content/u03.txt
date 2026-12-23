@@ -1,0 +1,109 @@
+# 3.1
+**Built-in array**, aynı tipten sabit sayıda elemanı bellekte yan yana tutar. İndeks 0'dan başlar; N elemanda geçerli aralık 0 ile N − 1 arasıdır.
+- `int b[5]{10, 20};` verilmeyen elemanları 0 yapar.
+- `int d[]{10, 20, 30};` boyutu kendisi belirler.
+- Başlatılmamış yerel array'in elemanları belirsizdir.
+~~~run 7
+int b[5]{10, 20};
+b[2] = 85;
+for (int i{0}; i < 5; ++i) {
+    std::cout << b[i] << ' ';
+}
+~~~
+> 10 20 85 0 0
+? `int testScores[5]{};` array'inin son elemanı hangisidir?
+* `testScores[4]`
+- `testScores[5]`
+- `testScores[0]`
+- `testScores[-1]`
+! Beş eleman 0, 1, 2, 3, 4 indekslerindedir. Son indeks N − 1'dir.
+
+# 3.2
+Built-in array sınır denetimi yapmaz. Geçersiz bir indeks **undefined behavior** oluşturur: veri bozulabilir, program çalışıyor gibi görünebilir veya durabilir.
+- Boyutu bil, geçerli aralığı çıkar, dışarıdan gelen indeksi kullanmadan önce denetle.
+~~~frag 10
+int testScores[5]{};
+testScores[4] = 95;   // geçerli
+testScores[5] = 95;   // undefined behavior
+~~~
+? `testScores[5] = 95;` (5 elemanlı array) için hangisi doğrudur?
+* Derlenebilir, ama sonucu tanımsızdır
+- Array otomatik olarak büyür
+- Her zaman çalışma hatası verir
+- Yazma sessizce yok sayılır
+! Derleyicinin bunu yakalaması garanti değildir. Çalışıyor gibi görünmesi doğru olduğu anlamına gelmez.
+
+# 3.3
+İki boyutlu array satır ve sütunlardan oluşur. İlk indeks satır, ikincisi sütundur. `[3][4]` toplam 12 eleman demektir.
+~~~run 11
+int movieRatings[3][4]{
+    {5, 4, 3, 5},
+    {4, 4, 5, 3},
+    {3, 5, 4, 4}
+};
+std::cout << movieRatings[1][2];
+~~~
+> 5
+? Yukarıdaki array'de `movieRatings[2][3]` kaçtır?
+* 4
+- 5
+- 3
+- Sınır dışıdır
+! Satır 2 (üçüncü satır) `{3, 5, 4, 4}` ve sütun 3 dördüncü elemandır: 4.
+
+# 3.4
+Seçim boyut ihtiyacına bağlıdır. Boyut değişebiliyorsa `std::vector`, sabitse `std::array` kullan. Built-in array temel bilgi, eski kod ve özellikle onu isteyen arayüzler içindir.
+- Üçü de elemanları sırayla tutar ve indeksle erişilir.
+- Vector kendi boyutunu bilir (`size()`); built-in array'in böyle bir üyesi yoktur.
+~~~run 5
+int a[5]{};                 // sabit boyut, düşük seviye
+std::array<int, 5> b{};     // sabit boyut, container arayüzü
+std::vector<int> v;         // boyutu değişebilir
+v.push_back(a[0]);
+std::cout << b.size() << ' ' << v.size();
+~~~
+> 5 1
+? Kaç öğrenci geleceği önceden bilinmiyor. Hangisi uygundur?
+* `std::vector<int>`
+- `std::array<int, 50>`
+- `int students[50]`
+- `const int`
+! Sabit boyut ya boşa yer ayırır ya da yetmez. Vector çalışırken büyür.
+
+# 3.5
+`std::vector<T>` belleğini kendisi yönetir ve büyüyebilir. `push_back` sona eleman ekler, `size()` eleman sayısını verir. `[]` sınır denetimi yapmaz; `at()` yapar ve geçersiz indekste `std::out_of_range` fırlatır.
+- `{10}` tek eleman, `(10)` on tane sıfır demektir.
+- Büyüme belleği taşıyabilir; eski pointer ve reference'lar geçersiz kalabilir.
+~~~run 14
+std::vector<int> a{10};        // tek eleman: 10
+std::vector<int> c(10);        // on tane 0
+std::vector<int> d(3, 7);      // 7 7 7
+a.push_back(80);
+std::cout << a.size() << ' ' << c.size() << ' ' << d.at(2);
+~~~
+> 2 10 7
+? `std::vector<int> v(5);` kaç eleman içerir?
+* 5 eleman, hepsi 0
+- 1 eleman, değeri 5
+- Hiç eleman içermez
+- 5 eleman, değerleri belirsiz
+! Yuvarlak parantez sayı verir. `v{5}` yazsaydın değeri 5 olan tek eleman olurdu.
+
+# 3.6
+`std::vector<std::vector<int>>` satırlardan oluşur ve her satırın uzunluğu farklı olabilir. Bir satır da vector olduğu için ona `push_back` yapılabilir.
+~~~run 19
+std::vector<std::vector<int>> ratings{
+    {5, 4, 3, 5},
+    {4, 5},
+    {3, 5, 4}
+};
+ratings.at(1).push_back(3);
+std::cout << ratings.at(1).size() << ' ' << ratings.at(1).at(2);
+~~~
+> 3 3
+? İç içe vector'ün `int m[3][4]` array'inden farkı nedir?
+* Satırları farklı uzunlukta olabilir
+- Satırlara indeksle erişilemez
+- Yalnızca iki satırı olabilir
+- Elemanları farklı tipte olabilir
+! Her satır bağımsız bir vector'dür. Problem eşit sütun istiyorsa dikdörtgen bir yapı daha uygundur.

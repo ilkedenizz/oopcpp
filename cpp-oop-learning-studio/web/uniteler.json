@@ -1,0 +1,15 @@
+[
+{"n": 1, "title": "C++ söz dizimi", "lecture": "Lecture 1 Part 1", "terms": "keyword, identifier, case-sensitive, preprocessor directive, translation unit, scope resolution operator (::)."},
+{"n": 2, "title": "Değişkenler, tipler ve sabitler", "lecture": "Lecture 1 Part 2 ve 2.1", "terms": "copy, direct ve list initialization; indeterminate value, undefined behavior, scope, lifetime, signed/unsigned, std::boolalpha."},
+{"n": 3, "title": "Array ve vector", "lecture": "Lecture 1 Part 3", "terms": "contiguous storage, zero-based index, bounds checking, std::out_of_range, template type."},
+{"n": 4, "title": "İfadeler ve operatörler", "lecture": "Lecture 1 Part 4", "terms": "operand, initialization ve assignment farkı, implicit/explicit conversion, prefix/postfix."},
+{"n": 5, "title": "Program akışı", "lecture": "Lecture 1 Part 5", "terms": "selection, repetition, off-by-one error, sentinel, pre-test/post-test."},
+{"n": 6, "title": "Fonksiyonlar", "lecture": "Lecture 1 Part 6", "terms": "declaration/definition, linker, parameter/argument, alias, overload resolution, base case, recursive case."},
+{"n": 7, "title": "Pointer ve reference", "lecture": "Lecture 2 Part 1, 2 ve 3", "terms": "dereference, reseating, aliasing, array-to-pointer conversion, one-past-the-end, std::ptrdiff_t, null terminator, ownership, borrowed pointer, automatic ve dynamic lifetime."},
+{"n": 8, "title": "Class, object ve temel UML", "lecture": "Lecture 4-5", "terms": "instance, access specifier, public interface, client code, extern, invariant, UML visibility (`+`, `-`, `#`, `~`), multiplicity (`1`, `0..1`, `0..*`, `1..*`)."},
+{"n": 9, "title": "Nesnenin yaşamı", "lecture": "Lecture 6", "terms": "initialization ve assignment farkı, implicit copy constructor, self-assignment, observer/modifier, const correctness, ownership transfer."},
+{"n": 10, "title": "Nesneler arası ilişkiler", "lecture": "Lecture 8", "terms": "UML çizgileri (düz çizgi, içi boş elmas, dolu elmas, kesikli ok), lifetime, ownership, low coupling, high cohesion."},
+{"n": 11, "title": "Inheritance ve interface", "lecture": "Lecture 9 Part 1 ve 1.5", "terms": "generalization, realization, abstract/concrete class, contract, direct base, most-derived class, virtual base."},
+{"n": 12, "title": "Polymorphism ve subtyping", "lecture": "Lecture 10 Part 2", "terms": "subtype/supertype, early/late binding, promotion, user-defined conversion, ambiguous call, template instantiation fikri, slicing."},
+{"n": 13, "title": "Tasarım ilkeleri", "lecture": "Lecture 12", "terms": "reason to change, variation point, behavioral contract, capability interface, delegation, over-design, high-level/low-level module."}
+]

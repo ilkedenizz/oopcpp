@@ -1,0 +1,83 @@
+# 1.1
+Bir C++ programı dört tür parçadan oluşur: **keyword** (dilin ayırdığı kelimeler: `int`, `return`, `class`), **identifier** (programcının veya kütüphanenin verdiği adlar: `main`, `score`, `cout`), **operatör** (`+`, `=`, `==`, `<<`, `::`) ve **noktalama** (`;`, `{}`, `()`).
+- Identifier rakamla başlayamaz, tire ve boşluk içeremez, keyword olamaz.
+- C++ büyük-küçük harfe duyarlıdır: `score` ve `Score` farklı adlardır.
+- Kurallara uygun yazım programı derletir, ama doğru çalışacağını garanti etmez.
+~~~frag 9
+int favoriteNumber {42};
+// int            -> keyword (tip)
+// favoriteNumber -> identifier (nesnenin adı)
+// {42}           -> ilk değer
+// ;              -> ifadenin sonu
+~~~
+? Hangisi geçerli bir identifier'dır?
+* `score2`
+- `2score`
+- `student-count`
+- `class`
+! `2score` rakamla başlar, `student-count` tire içerir, `class` ise keyword'dür. Rakam, başta olmadıkça kullanılabilir.
+
+# 1.2
+Program `main()` fonksiyonundan başlar. Bir C++ programında tam olarak bir tane global `main` bulunur. `main` çalışma ortamına bir `int` döndürür: `0` başarılı bitişi, sıfırdan farklı bir değer uygulamanın tanımladığı bir hatayı bildirir.
+- `main`'in sonuna `return` yazmadan ulaşmak, `return 0;` ile aynıdır.
+~~~run 10
+#include <iostream>
+int main()
+{
+    std::cout << "Hello, C++!\n";
+    return 0;
+}
+~~~
+> Hello, C++!
+? `return 0;` satırı `main` içinde ne bildirir?
+* Programın başarıyla bittiğini
+- Programın hiçbir çıktı üretmediğini
+- Programın baştan başlayacağını
+- Bir hata oluştuğunu
+! `main`'in dönüş değeri çıkış durumudur. 0 başarı, sıfırdan farklı değer hata anlamına gelir.
+
+# 1.3
+**Preprocessor**, derlemeden önce `#` ile başlayan satırları işler. `#include <iostream>` satırı, `std::cout` gibi adların bildirimlerini dosyaya kazandırır. Sıra şöyledir: kaynak dosya, preprocessor, compiler, object file.
+- `#include` bir fonksiyon çağrısı değildir; sonuna `;` gelmez.
+- Açılı parantez, başlığın derleyicinin kendi include konumlarında aranmasını ister.
+~~~frag 12
+#include <iostream>   // std::cout bildirimleri buradan gelir
+~~~
+? `#include` satırını kim işler?
+* Preprocessor, derlemeden önce
+- Program, çalışırken
+- Linker, en son adımda
+- İşletim sistemi
+! `#include` bir preprocessor directive'dir. Derleyici C++ kurallarını denetlemeye başlamadan önce işlenir.
+
+# 1.4
+`main` komut satırından argüman alabilir. `argc` argüman sayısını, `argv` ise argüman metinlerini gösteren pointer'lardan oluşan array'i verir. `argv[]` söz dizimini tam anlamak için array ve pointer konularına ihtiyacın var; şimdilik ne işe yaradığını bilmen yeterli.
+~~~frag 15
+int main(int argc, char* argv[])
+{
+    // program body
+}
+// Örnek çağrı: app.exe input.txt 25
+~~~
+? `argc` neyi tutar?
+* Komut satırı argümanlarının sayısını
+- İlk argümanın metnini
+- Programın çıkış durumunu
+- `argv` içindeki toplam karakter sayısını
+! Adındaki c "count" içindir. Metinlerin kendisi `argv` içindedir.
+
+# 1.5
+**Namespace**, farklı kütüphanelerin aynı adı kullanmasından doğan çakışmayı önler. `std::cout` yazınca `::` (scope resolution operator) adın `std` içinden geldiğini belirtir. Dersin tercih ettiği yazım budur.
+- `using namespace std;` kısa yazdırır, ama çok sayıda adı içeri alır ve çakışma riskini artırır.
+- Header dosyasına `using namespace std;` yazma.
+~~~run 17
+int value{42};
+std::cout << value;     // tercih edilen: adın kaynağı belli
+~~~
+> 42
+? `using namespace std;` satırı nereye yazılmamalıdır?
+* Header dosyasına
+- Hiçbir `.cpp` dosyasına; derlenmez
+- `main` fonksiyonundan önceki satıra; derlenmez
+- `#include` satırlarının altına; derlenmez
+! Header'ı include eden her dosya bu satırı da almış olur ve ad çakışmaları yayılır.

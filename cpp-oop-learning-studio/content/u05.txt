@@ -1,0 +1,150 @@
+# 5.1
+`if` koşul true ise gövdesini çalıştırır. `if-else` iki yoldan tam birini seçer. `else-if` zinciri koşulları sırayla dener ve **ilk doğru dalda** durur.
+- Koşulda 0 false, sıfırdan farklı değer true sayılır.
+- `else`, eşleşmemiş en yakın `if`'e aittir. Girinti değil, süslü parantez belirler.
+~~~run 7
+int score{78};
+char grade{};
+if (score >= 90) {
+    grade = 'A';
+} else if (score >= 80) {
+    grade = 'B';
+} else if (score >= 70) {
+    grade = 'C';
+} else {
+    grade = 'F';
+}
+std::cout << grade;
+~~~
+> C
+? `score` 95 iken zincirin en üstteki koşulu `score >= 70` (not C) olsaydı ne olurdu?
+* İlk dal çalışır ve not C olurdu
+- Yine A olurdu
+- Üç dal da çalışırdı
+- Derlenmezdi
+! Zincir ilk doğru dalda biter. Bu yüzden en dar koşul en üste yazılır.
+
+# 5.2
+`switch` tam sayı veya enum türünden tek bir değeri sabit `case` etiketleriyle karşılaştırır. `break` switch'ten çıkarır. `break` yoksa çalışma sonraki `case`'e geçer; buna **fallthrough** denir.
+- Bilerek yapıyorsan `[[fallthrough]];` yaz.
+- Aralık ve birleşik koşullar için `if` kullan.
+~~~run 10
+int option{2};
+switch (option) {
+case 1:
+    std::cout << "Open\n";
+    break;
+case 2:
+    std::cout << "Save\n";
+    break;
+default:
+    std::cout << "Unknown\n";
+}
+~~~
+> Save
+? Bu kod ne yazdırır?
+~~~ask
+int level{1};
+switch (level) {
+case 1: std::cout << "A";
+case 2: std::cout << "B"; break;
+default: std::cout << "C";
+}
+~~~
+* AB
+- A
+- ABC
+- C
+! `case 1`'de `break` yok, bu yüzden `case 2` de çalışır. Oradaki `break` switch'i bitirir.
+
+# 5.3
+`koşul ? a : b` koşul true ise `a`'yı, değilse `b`'yi seçer. Kısa bir değer seçimi için uygundur. Dallar birkaç iş yapıyorsa `if-else` yaz.
+- İkinci ve üçüncü operandın yalnızca biri değerlendirilir.
+~~~run 14
+int a{8};
+int b{5};
+int larger{a > b ? a : b};
+std::cout << larger;
+~~~
+> 8
+? `int x{3 > 5 ? 10 : 20};` sonrasında `x` kaçtır?
+* 20
+- 10
+- 0
+- 1
+! `3 > 5` false olduğu için iki noktadan sonraki değer seçilir.
+
+# 5.4
+`for` başlangıç, koşul ve güncellemeyi tek satırda toplar. **Range-based for** ise elemanları sırayla verir; indeks gerekmediğinde kullan.
+- N elemanlı bir koleksiyonda koşul `i < N` olur. `i <= N` yazmak **off-by-one** hatasıdır.
+- `for (int score : scores)` her elemanı kopyalar.
+~~~run 18
+for (int i{0}; i < 5; ++i) {
+    std::cout << i << ' ';
+}
+std::vector<int> scores{82, 91, 76};
+for (int score : scores) {
+    std::cout << score << ' ';
+}
+~~~
+> 0 1 2 3 4 82 91 76
+? 5 elemanlı bir array'i `for (int i{0}; i <= 5; ++i)` ile gezmek neden hatalıdır?
+* `i` 5 olunca sınır dışına çıkar
+- İlk elemanı atlar
+- Hiç çalışmaz
+- Sonsuz döngü olur
+! `<=` altıncı bir tur daha yapar. Geçerli indeksler 0 ile 4 arasıdır.
+
+# 5.5
+`while` koşulu gövdeden önce, `do-while` gövdeden sonra dener. Bu yüzden `while` hiç çalışmayabilir, `do-while` ise en az bir kez çalışır.
+- Tur sayısı belliyse `for`, bir olaya bağlıysa `while`, gövde en az bir kez gerekiyorsa `do-while`.
+- **Sentinel**, girişin bittiğini gösteren özel değerdir (örneğin -1).
+~~~run 20
+int i{0};
+while (i < 3) {
+    std::cout << i;
+    ++i;
+}
+do {
+    std::cout << '*';
+} while (i < 3);
+~~~
+> 012*
+? Kullanıcıya menü gösterip sonra seçimini denetleyeceksin. En uygun döngü hangisidir?
+* `do-while`
+- `while`
+- `for`
+- Range-based for
+! Menü en az bir kez gösterilmelidir. `do-while` koşulu gövdeden sonra dener.
+
+# 5.6
+İç döngü, dış döngünün her turunda baştan başlar. `continue` o turun kalanını atlar, `break` en yakın döngüyü bitirir. Döngüyü denetleyen değer hiç değişmezse döngü sonsuz olur.
+- İç döngüdeki `break` yalnızca iç döngüden çıkarır.
+- `while (true)` ancak görünür bir çıkış koşuluyla kullanılır.
+~~~run 27
+std::vector<int> values{-3, -1, 4, 8};
+int found{0};
+for (int value : values) {
+    if (value < 0) {
+        continue;          // negatifleri atla
+    }
+    if (value % 2 == 0) {
+        found = value;
+        break;             // ilk çift sayıda dur
+    }
+}
+std::cout << found;
+~~~
+> 4
+? Bu kod ne yazdırır?
+~~~ask
+for (int i{0}; i < 3; ++i) {
+    if (i == 1) { continue; }
+    std::cout << i;
+}
+~~~
+* 02
+- 012
+- 0
+- 12
+! `continue` yalnızca `i == 1` turunun kalanını atlar. Döngü 2 ile sürer.

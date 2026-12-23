@@ -1,0 +1,790 @@
+# 2.1 Her değişken kendi kutusudur
+~~~
+int a{5};
+int b{a};
+a = 9;
+std::cout << a << ' ' << b;
+~~~
+> 9 5
+@ int a{5} | `a` adında bir kutu açıldı ve içine 5 kondu.
++ s:a; int; 5
+@ int b{a} | `b` için **ayrı** bir kutu açıldı. a'nın içindeki 5 okundu ve kopyalandı. Aralarında bir bağ kalmadı.
++ s:b; int; 5
+@ a = 9 | Atama, `a` kutusundaki değeri siler ve 9 yazar. b'ye dokunan bir satır yok.
+= s:a; 9
+@ std::cout | Ekrana iki kutunun içi yazılır.
+out 9 5
+# 3.1 Array'in elemanları yan yana durur
+~~~
+int scores[3]{80, 95, 70};
+scores[1] = 100;
+std::cout << scores[0] << ' ' << scores[1];
+~~~
+> 80 100
+@ int scores | Tek adla üç kutu açıldı. Hepsi `int` ve bellekte bitişik.
++ s:scores; int[3]
++ s:scores/[0]; ; 80
++ s:scores/[1]; ; 95
++ s:scores/[2]; ; 70
+@ scores[1] = 100 | Baştan **1 adım** sonraki kutuya git ve değiştir. Sayma 0'dan başladığı için bu ikinci elemandır.
+= s:scores/[1]; 100
+@ std::cout | Birinci ve ikinci eleman yazılır. `[3]` diye bir kutu yoktur; oraya gitmek undefined behavior olur.
+out 80 100
+# 6.3 Fonksiyona giden kopyadır
+~~~
+void addOne(int n) {
+    n = n + 1;
+}
+int main() {
+    int x{5};
+    addOne(x);
+    std::cout << x;
+}
+~~~
+> 5
+@ int main() | Program `main` ile başlar. main'in kutuları kendi alanında durur.
+[ main
+@ int x{5} | main'in kutusu: x.
++ s:x; int; 5
+@ addOne(x) | Çağrı yapıldı. `addOne` için yeni bir alan açıldı ve x'in **değeri** n'ye kopyalandı.
+[ addOne
++ s:n; int; 5
+@ n = n + 1 | Artan n'dir. x'in kutusuna bak: kıpırdamadı.
+= s:n; 6
+@ } | Fonksiyon bitti; alanı ve içindeki n yok oldu.
+]
+@ std::cout | x hâlâ 5.
+out 5
+# 6.6 Reference parametre aynı kutunun ikinci adıdır
+~~~
+void addOne(int& n) {
+    n = n + 1;
+}
+int main() {
+    int x{5};
+    addOne(x);
+    std::cout << x;
+}
+~~~
+> 6
+@ int main() | main başladı.
+[ main
+@ int x{5} | main'in kutusu: x.
++ s:x; int; 5
+@ addOne(x) | Bu kez kopya yok. `n`, x kutusuna takılan **ikinci bir etiket** oldu.
+[ addOne
+~ n s:x
+@ n = n + 1 | n'yi değiştirmek x'i değiştirmektir; ikisi aynı kutu.
+= s:x; 6
+@ } | Fonksiyon bitti. Etiket söküldü, kutu duruyor.
+~- n
+]
+@ std::cout | x artık 6.
+out 6
+# 6.9 Her çağrı kendi alanını açar
+~~~
+int factorial(int n) {
+    if (n <= 1) { return 1; }
+    return n * factorial(n - 1);
+}
+int main() {
+    std::cout << factorial(3);
+}
+~~~
+> 6
+@ std::cout | main, `factorial(3)` sonucunu bekliyor.
+[ main
+@ int factorial | Birinci çağrı: n = 3.
+[ factorial(3)
++ s:n3; int n; 3
+@ return n * factorial | `3 * factorial(2)` hesaplanmalı. Sonuç belli değil, bu çağrı **bekler** ve yenisi başlar.
+[ factorial(2)
++ s:n2; int n; 2
+@ return n * factorial | O da `2 * factorial(1)` için bekler. Üç çağrının üç ayrı n'si var.
+[ factorial(1)
++ s:n1; int n; 1
+@ if (n <= 1) | Base case: n = 1. Yeni çağrı yok, 1 döner. Şimdi zincir geriye sarılır.
+]
+@ return n * factorial | factorial(2) kaldığı yerden sürer: 2 * 1 = 2 döndürür.
+]
+@ return n * factorial | factorial(3): 3 * 2 = 6 döndürür.
+]
+@ std::cout | main cevabı aldı.
+out 6
+# 7.1 Pointer bir adres tutar
+adres
+~~~
+int score{100};
+int* p{&score};
+int copy{*p};
+*p = 200;
+std::cout << score << ' ' << copy;
+~~~
+> 200 100
+@ int score | `score` kutusu açıldı. Her kutunun bir adresi vardır; buradaki sayılar örnektir.
++ s:score; int; 100
+@ int* p | p de bir kutudur, ama içinde bir sayı değil **score'un adresi** yazar. Ok bunu gösterir.
++ s:p; int*
+> s:p s:score
+@ int copy | `*p`: oku izle, oradaki 100'ü al. copy bağımsız bir kutudur.
++ s:copy; int; 100
+@ *p = 200 | Oku izle ve **oradaki** değeri değiştir. p'nin içindeki adres aynı kaldı, score değişti.
+= s:score; 200
+@ std::cout | score 200, copy hâlâ 100.
+out 200 100
+# 7.2 Yıldızsız satır oku, yıldızlı satır kutuyu değiştirir
+adres
+~~~
+int a{4};
+int b{9};
+int* p{&a};
+int* q{p};
+*p = 6;
+p = &b;
+*q = 7;
+std::cout << a << ' ' << b << ' ' << *p << ' ' << *q;
+~~~
+> 7 9 9 7
+@ int a | Birinci kutu.
++ s:a; int; 4
+@ int b | İkinci kutu.
++ s:b; int; 9
+@ int* p | p, a'yı gösteriyor.
++ s:p; int*
+> s:p s:a
+@ int* q | Kopyalanan **adres**: q da a'yı gösteriyor. Yeni bir int yok.
++ s:q; int*
+> s:q s:a
+@ *p = 6 | Yıldız var: oku izle, kutuyu değiştir. a = 6.
+= s:a; 6
+@ p = &b | Yıldız yok: yalnızca p'nin oku döndü. q'nun oku yerinde.
+> s:p s:b
+@ *q = 7 | q hâlâ a'yı gösteriyor: a = 7.
+= s:a; 7
+@ std::cout | a 7, b 9; *p b'den, *q a'dan okur.
+out 7 9 9 7
+# 7.3 Ok kalır, ev gider: dangling pointer
+adres
+~~~
+int* p{nullptr};
+{
+    int local{10};
+    p = &local;
+    std::cout << *p;
+}
+// burada *p geçersiz
+p = nullptr;
+~~~
+> 10
+@ int* p{nullptr} | p bilerek boş: hiçbir yeri göstermiyor.
++ s:p; int*; nullptr
+@ int local | Blok başladı ve içinde bir kutu açıldı.
++ s:local; int; 10
+@ p = &local | p, local'i gösteriyor. Şimdilik her şey geçerli.
+> s:p s:local
+@ std::cout | Hedef yaşıyor, okumak serbest.
+out 10
+@ } | Blok bitti: **local öldü**. p'nin içindeki adres silinmedi! Ok artık olmayan bir nesneye gidiyor.
+- s:local
+@ // burada | `p != nullptr` doğru çıkar, ama `*p` undefined behavior'dır. Denetim seni kurtarmaz.
+@ p = nullptr | Oku kaldırdık. Artık "hedef yok" diye sorulabilir.
+= s:p; nullptr
+# 7.5 Reference ikinci addır, ok değil
+~~~
+int a{10};
+int b{20};
+int& r{a};
+r = b;
+r = 30;
+std::cout << a << ' ' << b;
+~~~
+> 30 20
+@ int a | Kutu a.
++ s:a; int; 10
+@ int b | Kutu b.
++ s:b; int; 20
+@ int& r | Yeni kutu **açılmadı**. a kutusuna ikinci bir etiket takıldı: r.
+~ r s:a
+@ r = b | "r artık b olsun" değil, "a'nın içine b'nin değerini yaz" demek. Etiket yerinde.
+= s:a; 20
+@ r = 30 | Yine a değişti. b'ye dokunan olmadı.
+= s:a; 30
+@ std::cout | 30 20.
+out 30 20
+# 7.9 Pointer bir eleman ilerler
+adres
+~~~
+int scores[]{80, 95, 100};
+int* current{scores};
+int* end{scores + 3};
+while (current != end) {
+    std::cout << *current << ' ';
+    ++current;
+}
+~~~
+> 80 95 100
+@ int scores | Yan yana üç int.
++ s:scores; int[3]
++ s:scores/[0]; ; 80
++ s:scores/[1]; ; 95
++ s:scores/[2]; ; 100
++ s:scores/son; sınır; 
+@ int* current | Array adı ilk elemanın adresine dönüştü.
++ s:current; int*
+> s:current s:scores/[0]
+@ int* end | Üç adım ilerisi: **sınır taşı**. Orada eleman yok; yalnızca karşılaştırılır.
++ s:end; int*
+> s:end s:scores/son
+@ std::cout | current sınırda değil. Oku izle ve yazdır: 80.
+out 80 
+@ ++current | Bir **eleman** ilerledi; int 4 byte ise adres 4 arttı.
+> s:current s:scores/[1]
+@ std::cout | 95.
+out 95 
+@ ++current | Bir eleman daha.
+> s:current s:scores/[2]
+@ std::cout | 100.
+out 100 
+@ ++current | current artık sınır taşında.
+> s:current s:scores/son
+@ while | `current != end` yanlış: döngü biter. Sınırdaki yere hiç bakılmadı.
+# 7.11 new ile gelen, delete ile gider
+adres
+~~~
+int* p{new int{10}};
+*p += 5;
+std::cout << *p;
+int* q{p};
+delete p;
+p = nullptr;
+// q hâlâ eski adresi tutuyor
+~~~
+> 15
+@ int* p | **Heap**'te adı olmayan bir int kuruldu. Ona ulaşmanın tek yolu p'deki adres.
++ h:n; int; 10
++ s:p; int*
+> s:p h:n
+@ *p += 5 | Oku izle, değeri değiştir.
+= h:n; 15
+@ std::cout | 15 yazıldı.
+out 15
+@ int* q | Adres kopyalandı: iki ok, **tek** nesne.
++ s:q; int*
+> s:q h:n
+@ delete p | Heap'teki int'in ömrü bitti. İki ok da artık geçersiz bir yere gidiyor.
+- h:n
+@ p = nullptr | Yalnızca p temizlendi.
+= s:p; nullptr
+@ // q | q dangling. `*q` okumak veya `delete q` demek undefined behavior olurdu (ikincisi: double delete).
+# 7.12 Adresi kaybetmek: memory leak
+adres
+~~~
+int* make() {
+    int* data{new int{7}};
+    return data;
+}
+int main() {
+    int* p{make()};
+    std::cout << *p;
+    delete p;
+}
+~~~
+> 7
+@ int main() | main başladı.
+[ main
+@ int* make() | make çağrıldı, kendi alanı açıldı.
+[ make
+@ int* data | Heap'te bir int kuruldu; adresi data'da.
++ h:n; int; 7
++ s:data; int*
+> s:data h:n
+@ return data | Adresin kopyası çağırana verilir.
+@ int* p | make'in alanı ve data yok oldu. **Heap'teki int yaşıyor**; adresi artık p'de. Bu kopya olmasaydı ona giden yol kalmazdı (leak).
+]
++ s:p; int*
+> s:p h:n
+@ std::cout | Okuma geçerli.
+out 7
+@ delete p | Sorumluluk main'deydi: tam bir kez silindi.
+- h:n
+# 8.2 Bir class, iki ayrı nesne
+~~~
+class Room {
+public:
+    double length{1};
+};
+int main() {
+    Room r1, r2;
+    r1.length = 42.5;
+    std::cout << r1.length << ' ' << r2.length;
+}
+~~~
+> 42.5 1
+@ class Room | Class bir kalıptır. Yazılınca bellekte bir Room oluşmaz.
+@ Room r1, r2 | Kalıptan iki nesne çıktı. İkisinin de **kendi** length kutusu var.
++ s:r1; Room
++ s:r1/length; double; 1
++ s:r2; Room
++ s:r2/length; double; 1
+@ r1.length | Noktanın solundaki nesnenin kutusu değişir. r2 aynı kaldı.
+= s:r1/length; 42.5
+@ std::cout | State farklı, kimlik farklı.
+out 42.5 1
+# 9.1 Constructor nesneyi doğarken hazırlar
+~~~
+class BankAccount {
+public:
+    BankAccount(std::string owner, int cents)
+        : owner_{owner}, balance_{cents} {
+        std::cout << "hazir ";
+    }
+    int balance() const { return balance_; }
+private:
+    std::string owner_;
+    int balance_;
+};
+int main() {
+    BankAccount savings{"Ada", 5000};
+    std::cout << savings.balance();
+}
+~~~
+> hazir 5000
+@ BankAccount savings | Nesne için yer ayrıldı. İçindekiler **henüz** belirsiz ve constructor kendiliğinden çağrıldı.
++ s:savings; BankAccount
++ s:savings/owner_; string; ?
++ s:savings/balance_; int; ?
+@ : owner_{owner} | Initializer list çalışıyor: üyeler ilk değerleriyle doğuyor. Gövde daha başlamadı.
+= s:savings/owner_; "Ada"
+= s:savings/balance_; 5000
+@ std::cout << "hazir | Şimdi gövde. Bu noktada bütün üyeler hazır.
+out hazir 
+@ std::cout << savings | main kurulmamış bir nesneyi görme şansı bulamadı.
+out 5000
+# 9.7 Son kurulan ilk yıkılır
+~~~
+class T {
+public:
+    T(char c) : c_{c} { std::cout << '+' << c_ << ' '; }
+    ~T() { std::cout << '-' << c_ << ' '; }
+private:
+    char c_;
+};
+int main() {
+    T a{'a'};
+    {
+        T b{'b'};
+    }
+    T c{'c'};
+}
+~~~
+> +a +b -b +c -c -a
+@ T a{'a'} | a doğdu; constructor konuştu.
++ s:a; T
++ s:a/c_; char; 'a'
+out +a 
+@ T b{'b'} | İç blokta b doğdu.
++ s:b; T
++ s:b/c_; char; 'b'
+out +b 
+@ } | İç blok kapandı. Burada doğan b ölür; **hiçbir satır destructor'ı çağırmadı**, `}` yetti.
+- s:b
+out -b 
+@ T c{'c'} | c doğdu. Şimdi yaşayanlar: a, sonra c.
++ s:c; T
++ s:c/c_; char; 'c'
+out +c 
+@ } ##2 | main bitiyor. Son doğan c önce gider.
+- s:c
+out -c 
+@ } ##2 | En son, ilk doğan a gider.
+- s:a
+out -a 
+# 9.8 this, çağıran nesnenin adresidir
+adres
+~~~
+class Counter {
+public:
+    Counter& increment() {
+        ++value_;
+        return *this;
+    }
+    int value_{0};
+};
+int main() {
+    Counter c1, c2;
+    c1.increment().increment();
+    c2.increment();
+    std::cout << c1.value_ << ' ' << c2.value_;
+}
+~~~
+> 2 1
+@ Counter c1, c2 | İki sayaç. `increment` kodu ise tektir.
++ s:c1; Counter
++ s:c1/value_; int; 0
++ s:c2; Counter
++ s:c2/value_; int; 0
+@ c1.increment() | c1 için çağrıldı: gizli pointer `this`, c1'i gösterir.
++ s:this; Counter*
+> s:this s:c1
+@ ++value_ | Aslında `++this->value_`: c1'inki arttı.
+= s:c1/value_; 1
+@ return *this | `*this` c1'in **kendisidir**. Kopya dönmedi, bu yüzden ikinci `.increment()` yine c1'e uygulanır.
+@ ++value_ | İkinci çağrı.
+= s:c1/value_; 2
+@ c2.increment() | Bu kez çağıran c2: `this` onu gösteriyor. Aynı kod, başka nesne.
+> s:this s:c2
+= s:c2/value_; 1
+@ std::cout | 2 1.
+- s:this
+out 2 1
+# 9.12 Yüzeysel kopya ve derin kopya
+adres
+~~~
+class Box {
+public:
+    Box(int v) : p{new int{v}} {}
+    Box(const Box& other) : p{new int{*other.p}} {}
+    ~Box() { delete p; }
+    int* p;
+};
+int main() {
+    Box a{1};
+    Box b{a};
+    *b.p = 99;
+    std::cout << *a.p << ' ' << *b.p;
+}
+~~~
+> 1 99
+@ Box a{1} | a'nın üyesi bir pointer. Asıl sayı heap'te.
++ s:a; Box
++ s:a/p; int*
++ h:x; int; 1
+> s:a/p h:x
+@ Box b{a} | **Copy constructor yazmasaydık** olacak şey: üye p kopyalanır, yani yalnızca adres. İki kutu aynı sayıya bakar. b'yi değiştirmek a'yı da değiştirir ve sonunda aynı bellek iki kez silinir.
++ s:b; Box
++ s:b/p; int*
+> s:b/p h:x
+@ Box(const Box& other) | **Bizim yazdığımız** copy constructor farklı davranır: `new` ile yeni bir int kurar ve `*other.p` değerini, yani 1'i içine koyar.
++ h:y; int; 1
+> s:b/p h:y
+@ *b.p = 99 | b kendi kopyasını değiştirdi. a etkilenmedi.
+= h:y; 99
+@ std::cout | 1 99. Bağımsız iki nesne.
+out 1 99
+@ ~Box() | main biterken her Box yalnızca kendi belleğini siler: önce b, sonra a. Double delete yok.
+- h:y
+- s:b
+- h:x
+- s:a
+# 9.14 Move kopyalamaz, devralır
+adres
+~~~
+class Box {
+public:
+    Box(int v) : p{new int{v}} {}
+    Box(Box&& other) : p{other.p} {
+        other.p = nullptr;
+    }
+    ~Box() { delete p; }
+    int* p;
+};
+int main() {
+    Box a{42};
+    Box b{std::move(a)};
+    std::cout << *b.p << ' ' << (a.p == nullptr);
+}
+~~~
+> 42 1
+@ Box a{42} | a, heap'teki sayının sahibi.
++ s:a; Box
++ s:a/p; int*
++ h:x; int; 42
+> s:a/p h:x
+@ Box b{std::move(a)} | `std::move(a)` hiçbir şey taşımadı; "a'yı geçici say" dedi. Bu yüzden **move constructor** seçildi.
++ s:b; Box
++ s:b/p; int*; ?
+@ Box(Box&& other) | Yeni bellek ayrılmadı. Yalnızca adres devralındı.
+> s:b/p h:x
+@ other.p = nullptr | Kaynak boşaltıldı. Bu satır olmasaydı iki destructor aynı belleği silerdi.
+= s:a/p; nullptr
+@ std::cout | b dolu, a boş ama **hâlâ geçerli** bir nesne.
+out 42 1
+@ ~Box() | b belleği siler. a'nın destructor'ı da çalışır; `delete nullptr` zararsızdır.
+- h:x
+- s:b
+- s:a
+# 11.2 Derived nesnenin içinde base parçası vardır
+~~~
+class Animal {
+public:
+    void grow() { ++age_; }
+    int age() const { return age_; }
+private:
+    int age_{3};
+};
+class Dog : public Animal {
+public:
+    std::string breed{"Kangal"};
+};
+int main() {
+    Dog rex;
+    rex.grow();
+    std::cout << rex.age() << ' ' << rex.breed;
+}
+~~~
+> 4 Kangal
+@ Dog rex | **Tek** nesne kuruldu. İçinde eksiksiz bir Animal parçası ve Dog'un kendi üyesi var.
++ s:rex; Dog
++ s:rex/Animal; base parçası
++ s:rex/Animal/age_; int, private; 3
++ s:rex/breed; string; "Kangal"
+@ rex.grow() | grow, Animal'dan geldi ve rex'in Animal parçasında çalıştı. `age_` private olduğu için Dog ona doğrudan dokunamazdı; ama kutu nesnenin içinde.
+= s:rex/Animal/age_; 4
+@ std::cout | İki parçadan birer bilgi.
+out 4 Kangal
+# 11.4 Önce temel, sonra kat
+~~~
+class Animal {
+public:
+    Animal(std::string n) : name_{n} { std::cout << "+Animal "; }
+    ~Animal() { std::cout << "-Animal "; }
+private:
+    std::string name_;
+};
+class Dog : public Animal {
+public:
+    Dog(std::string n) : Animal{n} { std::cout << "+Dog "; }
+    ~Dog() { std::cout << "-Dog "; }
+};
+int main() {
+    Dog d{"Rex"};
+}
+~~~
+> +Animal +Dog -Dog -Animal
+@ Dog d{"Rex"} | Dog constructor'ı çağrıldı. Ama gövdesinden önce temel kurulmalı.
++ s:d; Dog, kuruluyor
+@ : Animal{n} | Initializer list, adı Animal'a iletti.
+@ Animal(std::string n) | Animal parçası kuruldu ve **ilk** o konuştu.
++ s:d/Animal; base parçası
++ s:d/Animal/name_; string; "Rex"
+out +Animal 
+@ Dog(std::string n) | Şimdi Dog'un gövdesi: nesne tamamlandı.
++ s:d/Dog; derived parçası
+out +Dog 
+@ ~Dog() | main bitti. Sıra tersine döndü: önce üst kat.
+- s:d/Dog
+out -Dog 
+@ ~Animal() | En son temel söküldü.
+- s:d/Animal
+out -Animal 
+# 11.6 virtual, gerçek nesneye bakar
+adres
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "... "; }
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Hav "; }
+};
+class Cat : public Animal {
+public:
+    void speak() const override { std::cout << "Miyav "; }
+};
+int main() {
+    Dog d;
+    Cat c;
+    const Animal* a{&d};
+    a->speak();
+    a = &c;
+    a->speak();
+}
+~~~
+> Hav Miyav
+@ Dog d | Bir köpek.
++ s:d; Dog
+@ Cat c | Bir kedi.
++ s:c; Cat
+@ const Animal* a | a'nın yazılı tipi "Animal gösterir". Gösterdiği **gerçek nesne** ise Dog.
++ s:a; Animal*
+> s:a s:d
+@ a->speak() | speak virtual: oku izle, orada kim varsa onun sürümünü çalıştır.
+@ void speak() const override { std::cout << "Hav | Nesne Dog çıktı.
+out Hav 
+@ a = &c | Aynı pointer, başka nesne.
+> s:a s:c
+@ a->speak() ##2 | Satır harfi harfine aynı.
+@ void speak() const override { std::cout << "Miyav | Bu kez Cat sürümü çalıştı. **virtual olmasaydı** iki çağrı da "..." yazardı.
+out Miyav 
+# 11.14 Diamond: bir kişide iki Person
+~~~
+class Person { public: std::string name; };
+class Student : public Person { };
+class Faculty : public Person { };
+class TA : public Student, public Faculty { };
+int main() {
+    TA ta;
+    ta.Student::name = "Zeynep";
+    std::cout << '[' << ta.Student::name << "] [" << ta.Faculty::name << ']';
+}
+~~~
+> [Zeynep] []
+@ class TA | TA iki yoldan Person'a ulaşıyor.
+@ TA ta | Nesnenin içine bak: Student'ın Person'ı ve Faculty'nin Person'ı. **İki ayrı name** kutusu.
++ s:ta; TA
++ s:ta/Student; base parçası
++ s:ta/Student/Person; base parçası
++ s:ta/Student/Person/name; string; ""
++ s:ta/Faculty; base parçası
++ s:ta/Faculty/Person; base parçası
++ s:ta/Faculty/Person/name; string; ""
+@ ta.Student::name | `ta.name` belirsiz olurdu, bu yüzden yolu söyledik. Yalnızca o yoldaki kutu değişti.
+= s:ta/Student/Person/name; "Zeynep"
+@ std::cout | Aynı kişinin bir tarafı adını biliyor, öteki boş.
+out [Zeynep] []
+# 11.15 Virtual inheritance: ortak tek parça
+~~~
+class Person { public: std::string name; };
+class Student : virtual public Person { };
+class Faculty : virtual public Person { };
+class TA : public Student, public Faculty { };
+int main() {
+    TA ta;
+    ta.name = "Zeynep";
+    std::cout << '[' << ta.Student::name << "] [" << ta.Faculty::name << ']';
+}
+~~~
+> [Zeynep] [Zeynep]
+@ class Student | `virtual`: "Person parçamı paylaşırım."
+@ class Faculty | O da aynı sözü veriyor. İkisi de vermeli.
+@ TA ta | Şimdi tek bir Person var. Student ve Faculty kendi içlerinde taşımak yerine **ortak** parçaya bağlanıyor.
++ s:ta; TA
++ s:ta/Student; base parçası; Person'a bağ
++ s:ta/Faculty; base parçası; Person'a bağ
++ s:ta/Person; ortak base
++ s:ta/Person/name; string; ""
+> s:ta/Student s:ta/Person
+> s:ta/Faculty s:ta/Person
+@ ta.name | Artık belirsiz değil: tek name var.
+= s:ta/Person/name; "Zeynep"
+@ std::cout | Hangi yoldan bakarsan bak aynı kutu.
+out [Zeynep] [Zeynep]
+# 12.5 Aynı reference, iki farklı binding
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    void info() const { std::cout << "Animal::info "; }
+    virtual void speak() const { std::cout << "Animal::speak "; }
+};
+class Dog : public Animal {
+public:
+    void info() const { std::cout << "Dog::info "; }
+    void speak() const override { std::cout << "Dog::speak "; }
+};
+int main() {
+    Dog d;
+    Animal& ref = d;
+    ref.info();
+    ref.speak();
+}
+~~~
+> Animal::info Dog::speak
+@ Dog d | Gerçek nesne: Dog.
++ s:d; Dog
+@ Animal& ref | Aynı nesneye takılan ikinci ad. Yazılı tipi Animal.
+~ ref (Animal&) s:d
+@ ref.info() | Soru 1: info base'de virtual mi? **Hayır.** Derleyici yazılı tipe bakar.
+@ void info() const { std::cout << "Animal | Animal sürümü. Karar program çalışmadan verilmişti: static binding.
+out Animal::info 
+@ ref.speak() | speak virtual mi? Evet. Reference üzerinden mi? Evet. **İki koşul da var.**
+@ void speak() const override | Gerçek nesnenin sürümü: dynamic binding.
+out Dog::speak 
+# 12.6 vptr'den vtable'a, oradan fonksiyona
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual void speak() const { std::cout << "... "; }
+};
+class Dog : public Animal {
+public:
+    void speak() const override { std::cout << "Hav "; }
+};
+class Cat : public Animal {
+public:
+    void speak() const override { std::cout << "Miyav "; }
+};
+int main() {
+    Dog rex, max;
+    Cat pamuk;
+    Animal& a = max;
+    a.speak();
+}
+~~~
+> Hav
+@ class Dog | Derleyici virtual fonksiyonu olan her **class** için bir tablo hazırlar.
++ c:Dog; vtable
++ c:Dog/speak; ; Dog::speak
+@ class Cat | Cat'in tablosu ayrı.
++ c:Cat; vtable
++ c:Cat/speak; ; Cat::speak
+@ Dog rex, max | Her **nesneye** gizli bir pointer konur. İki köpek de aynı tabloyu gösterir.
++ s:rex; Dog
++ s:rex/vptr; gizli
++ s:max; Dog
++ s:max/vptr; gizli
+> s:rex/vptr c:Dog
+> s:max/vptr c:Dog
+@ Cat pamuk | Kedi kendi tablosunu gösterir.
++ s:pamuk; Cat
++ s:pamuk/vptr; gizli
+> s:pamuk/vptr c:Cat
+@ Animal& a | a, max'in ikinci adı. Yazılı tipi Animal.
+~ a s:max
+@ a.speak() | Üç adım: nesnedeki oku izle, tabloda `speak` satırını bul, orada yazan fonksiyonu çağır.
+* c:Dog/speak
+@ void speak() const override { std::cout << "Hav | Çağıran kod "bu bir köpek mi?" diye sormadı.
+out Hav 
+# 12.13 Slicing: kutuya sığmayan parça kesilir
+~~~
+class Animal {
+public:
+    virtual ~Animal() = default;
+    virtual std::string sound() const { return "... "; }
+    int age{3};
+};
+class Dog : public Animal {
+public:
+    std::string sound() const override { return "Hav "; }
+    int tricks{5};
+};
+void byValue(Animal a) { std::cout << a.sound(); }
+void byReference(const Animal& a) { std::cout << a.sound(); }
+int main() {
+    Dog d;
+    byValue(d);
+    byReference(d);
+}
+~~~
+> ... Hav
+@ Dog d | Köpek: Animal parçası ve kendi üyesi `tricks`.
+[ main
++ s:d; Dog
++ s:d/Animal; base parçası
++ s:d/Animal/age; int; 3
++ s:d/tricks; int; 5
+@ byValue(d) | Parametre `Animal a`: yeni bir **Animal** kutusu açılır. Yalnızca Animal parçası sığar; `tricks` ve Dog olmak kesilir.
+[ byValue
++ s:a; Animal
++ s:a/age; int; 3
+@ void byValue | a gerçekten bir Animal. Virtual bile olsa Dog sürümü çalışamaz.
+out ... 
+@ byReference(d) | byValue bitti, kopya yok oldu. Bu kez kopya yok: a, d'nin ikinci adı.
+]
+[ byReference
+~ a s:d
+@ void byReference | Gerçek nesne Dog: doğru sürüm.
+out Hav 
